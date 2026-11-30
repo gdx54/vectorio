@@ -28,7 +28,8 @@ use crate::geom::{catmull_rom, p, Polyline, Rng, P};
 use std::collections::{HashMap, HashSet};
 
 /// Manos incluidas: (identificador, archivo).
-pub const SOURCES: [(&str, &str); 3] = [
+pub const SOURCES: [(&str, &str); 4] = [
+    ("pulso", include_str!("../fonts/mano/pulso.txt")),
     ("clasica", include_str!("../fonts/mano/clasica.txt")),
     ("moderna", include_str!("../fonts/mano/moderna.txt")),
     ("rotulador", include_str!("../fonts/mano/rotulador.txt")),
@@ -717,6 +718,28 @@ mod tests {
         assert_eq!(h.write("hamburguesa", &o).len(), 1);
         // «minimum»: un trazo y los dos puntos de las íes.
         assert_eq!(h.write("minimum", &o).len(), 3);
+    }
+
+    #[test]
+    fn pulso_has_its_own_capitals_and_digits() {
+        let pulso = builtin("pulso").unwrap();
+        let clasica = builtin("clasica").unwrap();
+        for c in ('A'..='Z').chain('0'..='9') {
+            assert_ne!(pulso.glyphs[&c][0].strokes[0].pts, clasica.glyphs[&c][0].strokes[0].pts, "{c}");
+        }
+    }
+
+    #[test]
+    fn pulso_joins_high_exits_and_keeps_the_pause_before_a() {
+        let h = builtin("pulso").unwrap();
+        let joined = Opts { pulse: 0.0, join: Some(1.0), ..Default::default() };
+        let loose = Opts { join: Some(0.0), ..joined.clone() };
+        for pair in ["or", "br", "ve", "ll"] {
+            assert_eq!(h.write(pair, &joined).len(), 1, "{pair}");
+            assert_eq!(h.write(pair, &loose).len(), 2, "{pair}");
+        }
+        // Un cuerpo para «tint», otro para «a», dos travesaños y el punto de la i.
+        assert_eq!(h.write("tinta", &joined).len(), 5);
     }
 
     #[test]

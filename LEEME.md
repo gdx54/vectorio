@@ -5,14 +5,15 @@ A Rust desktop application for making beautiful things with a pen plotter (EasyD
 ## Features
 
 - **Volume (⌘4)**: primitives and OBJ/STL models, composable passes with independent inks, real sections, waves, mesh, lighting, and shadows. Includes curvature, slope, ambient occlusion, and thickness maps; optical mixing, isolines, halos, echo outlines, and reproducible jitter. Offers orthographic or perspective orbit cameras, multiview sheets, vector legends, and 35 categorized styles, including suggestive contours, apparent ridges, and principal-curvature strokes. Recipes are saved with 3D objects so they can be reopened from Design. Create scenes can be opened in Volume. Technical section coordinates can be hidden with “Show XYZ dimensions.” The original model is preserved; OBJ/STL files up to 512 MB and 5 million triangles are supported, with interactive, detailed, or original quality. See the [Volume plan](docs/volumen/plan-rediseno.md) and [latest extension](docs/volumen/contours-and-large-models.md).
-- **Handwritten text boxes**, with 11 single-line typefaces:
+- **Handwritten text boxes**, with 15 single-line typefaces:
   - Eight single-line fonts from Evil Mad Scientist and Hershey: Capitol (connected cursive), Allure, Society, Hershey Script, Pepita, Casual, Neato, and Architect.
   - Three original fonts: Vectorio handwritten, neat, and technical.
+  - Four Vectorio Hand faces: Classic, Modern, Marker, and Pulso. Pulso has its own capitals and digits and leaves a short pen lift before round letters.
   - Press T, drag a box, and type or paste a complete text. The right, bottom, and corner handles change its width and height without scaling the letters; the text reflows.
   - Inner margins, line spacing, paragraph spacing, first-line indentation, and left, centered, right, or justified alignment. Automatic hyphenation uses an included Spanish dictionary.
   - The box preserves all text and paginates it automatically according to its height. Previous/Next moves through pages; Page break (⌘Enter) inserts a break at the cursor. Export pages generates one SVG per sheet and repeats the other objects in the design.
   - Fill page fits the box to the printable area; A4 sheet prepares portrait A4 paper and its text box. Older text objects can be converted into boxes in the inspector.
-  - Adjustable jitter (0–2), slant, line spacing, alignment, and wrapping. Join letters writes each word without lifting the pen.
+  - Adjustable jitter (0–2), slant, line spacing, alignment, and wrapping. Join letters follows each typeface’s connection rules.
   - Another variation changes the handwriting without changing the text. Accents, ñ, ¿, and ¡ are supported.
 - **Layers**: a flat list with one object per row. The top object is in front.
   - Drag one or more objects to change their order without changing their inks. Bring forward/Send backward and their shortcuts apply to the whole selection.
