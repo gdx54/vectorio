@@ -1449,16 +1449,18 @@ fn font_option(ui: &mut Ui, style: FontStyle, text: &str, selected: bool) -> egu
     if !ui.is_rect_visible(rect) {
         return resp;
     }
+    let name = crate::i18n::ts(style.label());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, ui.is_enabled(), selected, name));
     let pal = theme::current(ui.ctx());
     let painter = ui.painter();
     if resp.hovered() || selected {
         let fill = if resp.hovered() { pal.accent.gamma_multiply(0.18) } else { pal.accent.gamma_multiply(0.10) };
         painter.rect_filled(rect, 4.0, fill);
     }
-    painter.text(
+    let label = painter.text(
         egui::pos2(rect.right() - 8.0, rect.center().y),
         egui::Align2::RIGHT_CENTER,
-        crate::i18n::ts(style.label()),
+        name,
         egui::FontId::proportional(11.0),
         if selected { pal.accent } else { pal.secondary },
     );
@@ -1476,10 +1478,12 @@ fn font_option(ui: &mut Ui, style: FontStyle, text: &str, selected: bool) -> egu
         lo = egui::pos2(lo.x.min(q.x as f32), lo.y.min(q.y as f32));
         hi = egui::pos2(hi.x.max(q.x as f32), hi.y.max(q.y as f32));
     }
-    if lo.x < hi.x {
-        let area = egui::vec2((rect.width() * 0.58).min(190.0), 24.0);
+    let preview_left = rect.left() + 10.0;
+    let preview_width = (label.left() - preview_left - 8.0).min(rect.width() * 0.58).min(190.0);
+    if lo.x < hi.x && preview_width > 0.0 {
+        let area = egui::vec2(preview_width, 24.0);
         let k = (area.x / (hi.x - lo.x)).min(area.y / (hi.y - lo.y).max(1.0)).min(4.0);
-        let origin = egui::pos2(rect.left() + 10.0, rect.center().y - (hi.y - lo.y) * k / 2.0);
+        let origin = egui::pos2(preview_left, rect.center().y - (hi.y - lo.y) * k / 2.0);
         let stroke = egui::Stroke::new(1.3_f32, ui.visuals().text_color());
         for l in &lines {
             let pts: Vec<egui::Pos2> = l.iter().map(|q| origin + (egui::pos2(q.x as f32, q.y as f32) - lo) * k).collect();

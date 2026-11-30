@@ -25,6 +25,8 @@ const CAP: f64 = 8.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FontStyle {
+    /// Vectorio Mano: cursiva inclinada con pausas de pluma.
+    ManoPulso,
     /// Vectorio Mano: cursiva clásica enlazada, con lazos.
     ManoClasica,
     /// Vectorio Mano: manuscrita moderna semienlazada, sin lazos.
@@ -56,7 +58,8 @@ pub enum FontStyle {
 }
 
 impl FontStyle {
-    pub const ALL: [FontStyle; 14] = [
+    pub const ALL: [FontStyle; 15] = [
+        FontStyle::ManoPulso,
         FontStyle::ManoClasica,
         FontStyle::ManoModerna,
         FontStyle::ManoRotulador,
@@ -74,6 +77,7 @@ impl FontStyle {
     ];
     pub fn label(self) -> &'static str {
         match self {
+            FontStyle::ManoPulso => "Vectorio Mano · Pulso",
             FontStyle::ManoClasica => "Vectorio Mano · clásica",
             FontStyle::ManoModerna => "Vectorio Mano · moderna",
             FontStyle::ManoRotulador => "Vectorio Mano · rotulador",
@@ -107,6 +111,7 @@ impl FontStyle {
     /// Identificador de la mano de Vectorio (`mano::SOURCES`), si lo es.
     pub fn mano_id(self) -> Option<&'static str> {
         match self {
+            FontStyle::ManoPulso => Some("pulso"),
             FontStyle::ManoClasica => Some("clasica"),
             FontStyle::ManoModerna => Some("moderna"),
             FontStyle::ManoRotulador => Some("rotulador"),
@@ -1100,7 +1105,7 @@ mod tests {
     #[test]
     fn hands_fill_justified_frames_and_keep_every_letter() {
         let text = "Querida Ana: te escribo desde la mesa de la cocina, con el café ya frío y la ventana abierta. ".repeat(3);
-        for style in [FontStyle::ManoClasica, FontStyle::ManoModerna, FontStyle::ManoRotulador] {
+        for style in [FontStyle::ManoPulso, FontStyle::ManoClasica, FontStyle::ManoModerna, FontStyle::ManoRotulador] {
             let spec = TextSpec { text: text.clone(), style, align: Align::Justify, slant_deg: 0.0, jitter: 0.6,
                 wrap_mm: 80.0, frame_height_mm: 200.0, size_mm: 5.0, ..Default::default() };
             let strokes = layout(&spec);
@@ -1118,7 +1123,7 @@ mod tests {
 
     #[test]
     fn hand_capitals_match_the_requested_size() {
-        for style in [FontStyle::ManoClasica, FontStyle::ManoModerna, FontStyle::ManoRotulador] {
+        for style in [FontStyle::ManoPulso, FontStyle::ManoClasica, FontStyle::ManoModerna, FontStyle::ManoRotulador] {
             let spec = TextSpec { text: "H".into(), style, jitter: 0.0, size_mm: 20.0, ..Default::default() };
             let ys: Vec<f64> = layout(&spec).iter().flatten().map(|q| q.y).collect();
             let h = ys.iter().cloned().fold(f64::MIN, f64::max) - ys.iter().cloned().fold(f64::MAX, f64::min);
@@ -1136,7 +1141,7 @@ mod tests {
 
     #[test]
     fn handwriting_is_deterministic_per_seed() {
-        for style in [FontStyle::Manuscrita, FontStyle::Capitol, FontStyle::ManoClasica] {
+        for style in [FontStyle::Manuscrita, FontStyle::Capitol, FontStyle::ManoClasica, FontStyle::ManoPulso] {
             let s = TextSpec { style, ..Default::default() };
             assert_eq!(layout(&s), layout(&s));
             assert_ne!(layout(&s), layout(&TextSpec { seed: 2, ..s.clone() }));

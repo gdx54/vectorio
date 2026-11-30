@@ -1,5 +1,5 @@
 //! Hojas de muestra de las manos de Vectorio: un SVG A4 por propuesta, listo para plotear,
-//! su vista previa en PNG y una comparativa de las tres.
+//! su vista previa en PNG y una comparativa de las manos.
 //!
 //!     cargo run -p vectorio-core --example muestra_mano --release [carpeta]
 use std::fmt::Write as _;
@@ -85,11 +85,11 @@ fn sheet(h: &Hand, letter: char) -> Vec<Polyline> {
 fn main() {
     let folder = std::env::args_os().nth(1).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("target/mano"));
     std::fs::create_dir_all(&folder).unwrap();
-    let ids = ["clasica", "moderna", "rotulador"];
+    let ids = ["clasica", "moderna", "rotulador", "pulso"];
     let mut cmp = Vec::new();
     for (i, id) in ids.iter().enumerate() {
         let h = mano::builtin(id).unwrap_or_else(|e| panic!("{id}: {e}"));
-        let letter = ['a', 'b', 'c'][i];
+        let letter = ['a', 'b', 'c', 'd'][i];
         let page = sheet(&h, letter);
         let name = format!("propuesta-{letter}-{id}");
         std::fs::write(folder.join(format!("{name}.svg")), svg(&page, 210.0, 297.0)).unwrap();
@@ -122,14 +122,14 @@ fn main() {
     // Tal como las compone la app: caja justificada con guionado, tamaño = mayúsculas.
     let mut caja = Vec::new();
     let texto = "Querida Ana: te escribo desde la mesa de la cocina, con el café ya frío y la ventana abierta. El plotter dibuja despacio, letra a letra, y parece que alguien de verdad estuviera escribiendo esta carta. ¿Lo notas? ¡Yo sí! Un abrazo (y 3 besos) @vectorio #plotter";
-    for (i, style) in [FontStyle::ManoClasica, FontStyle::ManoModerna, FontStyle::ManoRotulador].into_iter().enumerate() {
+    for (i, style) in [FontStyle::ManoClasica, FontStyle::ManoModerna, FontStyle::ManoRotulador, FontStyle::ManoPulso].into_iter().enumerate() {
         let spec = TextSpec { text: texto.into(), style, size_mm: 5.0, align: Align::Justify, hyphenate: true, wrap_mm: 84.0, frame_height_mm: 120.0, slant_deg: 0.0, ..Default::default() };
         place(&mut caja, font::layout(&spec), 6.0 + i as f64 * 92.0, 6.0);
         let frame = vec![p(0.0, 0.0), p(84.0, 0.0), p(84.0, 120.0), p(0.0, 120.0), p(0.0, 0.0)];
         place(&mut caja, vec![frame], 6.0 + i as f64 * 92.0, 6.0);
     }
-    png(&caja, 284.0, 132.0, 6.0, &folder.join("app-caja.png"));
-    std::fs::write(folder.join("comparativa.svg"), svg(&cmp, 280.0, 96.0)).unwrap();
-    png(&cmp, 280.0, 96.0, 8.0, &folder.join("comparativa.png"));
+    png(&caja, 376.0, 132.0, 6.0, &folder.join("app-caja.png"));
+    std::fs::write(folder.join("comparativa.svg"), svg(&cmp, 280.0, 126.0)).unwrap();
+    png(&cmp, 280.0, 126.0, 8.0, &folder.join("comparativa.png"));
     println!("Muestras en {}", folder.display());
 }
