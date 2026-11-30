@@ -1158,7 +1158,7 @@ pub fn right_panel(app: &mut VectorioApp, ui: &mut Ui) {
                 let sample = if sample.is_empty() { "Hola, Vectorio".to_string() } else { sample };
                 egui::ComboBox::from_id_salt("font-style").icon(crate::theme::combo_icon).width(ui.available_width()).selected_text(crate::i18n::ts(spec.style.label())).show_ui(ui, |ui| {
                     for (i, style) in FontStyle::ALL.into_iter().enumerate() {
-                        if i == 8 { ui.separator(); }
+                        if i > 0 && style.family() != FontStyle::ALL[i - 1].family() { ui.separator(); }
                         if font_option(ui, style, &sample, spec.style == style).clicked() {
                             spec.style = style;
                             ui.close_menu();
