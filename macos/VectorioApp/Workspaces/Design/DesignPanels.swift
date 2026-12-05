@@ -113,20 +113,37 @@ struct DesignToolStrip: View {
 
 struct DesignEmptyState: View {
     let model: AppModel
+
+    private var paperScheme: ColorScheme {
+        model.tint == .gray || model.tint == .black ? .dark : .light
+    }
+
     var body: some View {
-        VStack(spacing: 11) {
-            Text(L("Lienzo vacío")).font(.headline)
-            HStack {
-                Button(L("Dibujar")) { model.edit(.tool(tool: .draw)) }
-                Button(L("Escribir")) { model.edit(.tool(tool: .text)) }
-                Button(L("Importar…")) { model.openPanel(svgOnly: true) }
-            }.controlSize(.small)
-            Text(L("Arrastra sobre el papel para dibujar o crear una caja de texto."))
-                .font(.caption).foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+        VStack(spacing: 14) {
+            Image(systemName: "pencil.and.outline")
+                .font(.system(size: 30, weight: .light))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            VStack(spacing: 5) {
+                Text(L("Lienzo vacío"))
+                    .font(.title3.weight(.semibold))
+                Text(L("Arrastra sobre el papel para dibujar o crear una caja de texto."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            HStack(spacing: 8) {
+                Button(L("Dibujar"), systemImage: "pencil.tip") { model.edit(.tool(tool: .draw)) }
+                Button(L("Escribir"), systemImage: "textformat") { model.edit(.tool(tool: .text)) }
+                Button(L("Importar…"), systemImage: "square.and.arrow.down") { model.openPanel(svgOnly: true) }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.regular)
         }
-        .padding(16)
-        .modifier(CanvasGlass())
+        .padding(.horizontal, 24)
+        .padding(.vertical, 20)
+        .frame(maxWidth: 380)
+        .environment(\.colorScheme, paperScheme)
     }
 }
 
