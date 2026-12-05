@@ -142,7 +142,7 @@ struct PhotoInspector: View {
                 }
                 Section(L("Papel")) {
                     WorkshopSlider(title: L("Área útil"), value: drafts.photoSize, range: 5...100, step: 1,
-                                   suffix: " %", change: drafts.resizePhoto)
+                                   suffix: " %", change: { size in drafts.resizePhoto(size) })
                 }
             }
             .formStyle(.grouped)

@@ -55,10 +55,10 @@ struct VectorioSettingsView: View {
                     Text(L("Español")).tag(NativeLanguage.spanish)
                     Text(L("Inglés")).tag(NativeLanguage.english)
                 }
-                Picker(L("Apariencia"), selection: Binding(get: { model.appearance }, set: model.setAppearance)) {
+                Picker(L("Apariencia"), selection: Binding(get: { model.appearance }, set: { appearance in model.setAppearance(appearance) })) {
                     ForEach([NativeAppearance.system, .light, .dark], id: \.self) { Text($0.name).tag($0) }
                 }
-                Picker(L("Color del papel"), selection: Binding(get: { model.tint }, set: model.setTint)) {
+                Picker(L("Color del papel"), selection: Binding(get: { model.tint }, set: { tint in model.setTint(tint) })) {
                     ForEach(PaperTint.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
             }

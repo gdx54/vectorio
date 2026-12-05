@@ -34,7 +34,7 @@ struct VolumeViewport: View {
         HStack(spacing: 0) {
             if volume.layout == .split, let settings = volume.settings, volume.mesh != nil {
                 OrbitMetalView(model: volume, camera: model.camera, settings: settings,
-                               onDrop: model.receiveVolume, onFailure: model.showMetalFailure)
+                               onDrop: { urls in model.receiveVolume(urls) }, onFailure: { model.showMetalFailure() })
                     .overlay(alignment: .bottomLeading) {
                         if volume.showAxes {
                             OrbitAxes(basis: OrbitOrientation(settings)).padding(.leading, 14).padding(.bottom, 62)
@@ -44,8 +44,8 @@ struct VolumeViewport: View {
                 Divider()
             }
             MetalCanvasView(buffer: volume.result?.canvas, camera: model.camera, paperColor: model.tint.rgba,
-                            interaction: nil, acceptsModels: true, onDrop: model.receiveVolume,
-                            onFailure: model.showMetalFailure)
+                            interaction: nil, acceptsModels: true, onDrop: { urls in model.receiveVolume(urls) },
+                            onFailure: { model.showMetalFailure() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .ignoresSafeArea(edges: .top)

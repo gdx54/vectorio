@@ -34,7 +34,7 @@ struct OrbitMetalView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: OrbitMTKView, context: Context) {
-        view.orbit = model.orbit
+        view.orbit = { dx, dy in model.orbit(dx, dy) }
         view.canOrbit = !model.locked && settings.sheet != .orthographic
         view.zoom = { camera.zoom($0) }
         view.openFiles = onDrop

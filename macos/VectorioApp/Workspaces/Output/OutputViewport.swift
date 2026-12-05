@@ -130,7 +130,7 @@ struct OutputPlaybackPanel: View {
             OutputTimeline(data: display.frame.timeline)
                 .frame(height: 10)
                 .accessibilityLabel(L("Acciones y tintas del recorrido"))
-            Slider(value: Binding(get: { min(output.displayTime, output.duration) }, set: output.seek),
+            Slider(value: Binding(get: { min(output.displayTime, output.duration) }, set: { time in output.seek(time) }),
                    in: 0...max(0.001, output.duration)) { Text(L("Posición en el recorrido")) }
                 .labelsHidden()
                 .accessibilityLabel(L("Posición en el recorrido"))

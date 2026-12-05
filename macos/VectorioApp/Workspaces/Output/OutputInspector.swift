@@ -50,7 +50,7 @@ struct OutputInspector: View {
                 case .prepare:
                     if let summary = model.output.result?.frame.summary { summaryFields(summary) }
                     if let options = model.output.options {
-                        OutputSettingsFields(options: Binding(get: { model.output.options ?? options }, set: model.changeOutput))
+                        OutputSettingsFields(options: Binding(get: { model.output.options ?? options }, set: { updated in model.changeOutput(updated) }))
                             .disabled(model.output.isPlotting)
                     }
                 case .export:
