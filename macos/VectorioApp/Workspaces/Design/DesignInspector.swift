@@ -63,7 +63,7 @@ private struct DesignPaperForm: View {
             DesignNumberRow(label: "Margen (mm)", value: document.paperMarginMm) {
                 apply(document.paperName, document.paperWidthMm, document.paperHeightMm, $0)
             }
-            Picker(L("Color del papel"), selection: Binding(get: { model.tint }, set: model.setTint)) {
+            Picker(L("Color del papel"), selection: Binding(get: { model.tint }, set: { tint in model.setTint(tint) })) {
                 ForEach(PaperTint.allCases, id: \.self) { Text($0.name).tag($0) }
             }
         }
