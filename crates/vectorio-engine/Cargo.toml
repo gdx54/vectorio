@@ -1,0 +1,15 @@
+[package]
+name = "vectorio-engine"
+description = "Headless application engine for Vectorio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vectorio-core = { path = "../vectorio-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rayon = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tiff", "webp", "bmp", "gif"] }
+sys-locale = "0.3"
+tempfile = "3"

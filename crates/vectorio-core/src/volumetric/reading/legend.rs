@@ -17,6 +17,7 @@ pub(super) fn text(out: &mut Vec<Polyline>, message: &str, origin: P, size: f64,
         out.push(line.iter().map(|q| *q - bounds.min + origin).collect());
     }
 }
+#[expect(clippy::too_many_arguments, reason = "The legend combines distinct fields, paper geometry, and layout settings")]
 pub(super) fn add(
     out: &mut [Vec<Polyline>],
     map: &ReadingMap,

@@ -291,7 +291,15 @@ fn stroke_halo(stroke:&super::Stroke, scene:&Scene, grid:&mut Grid, cancel:&dyn 
         distance+=len;
     }
     if stroke.vertices.first().zip(stroke.vertices.last()).is_some_and(|(a,b)|a.point.dist(b.point)<1e-8)&&distance>0.{
-        let copies=intervals.iter().copied().collect::<Vec<_>>();for(lo,hi)in copies{if lo<0.{intervals.push((distance+lo,distance));}if hi>distance{intervals.push((0.,hi-distance));}}
+        for index in 0..intervals.len() {
+            let (lo, hi) = intervals[index];
+            if lo < 0. {
+                intervals.push((distance + lo, distance));
+            }
+            if hi > distance {
+                intervals.push((0., hi - distance));
+            }
+        }
     }
     for interval in &mut intervals{interval.0=interval.0.max(0.);interval.1=interval.1.min(distance);}merge_intervals(&mut intervals);Some(intervals)
 }

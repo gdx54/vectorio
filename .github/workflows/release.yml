@@ -2,7 +2,7 @@ name: macOS installer
 
 # Publicar no depende de nadie: cuando llega a main un Cargo.toml con una versión
 # que aún no tiene release, se crea la etiqueta vX.Y.Z, se compila el .dmg y se sube.
-# Una etiqueta v* empujada a mano sigue funcionando igual.
+# Los tags v* existentes conservan el mismo flujo de empaquetado.
 on:
   push:
     branches: [main]
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   dmg:
     name: Build .dmg
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -50,6 +50,12 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
+      - name: Set up Xcode tools
+        if: steps.release.outputs.tag != '' || github.event_name == 'workflow_dispatch'
+        run: |
+          xcodebuild -version
+          xcrun --sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+          brew install xcodegen
       - name: Build installer
         if: steps.release.outputs.tag != '' || github.event_name == 'workflow_dispatch'
         run: python3 scripts/build-dmg.py

@@ -84,7 +84,7 @@ impl Rings {
                 }
             }
             hits.sort_by(f64::total_cmp);
-            for pair in hits.chunks_exact(2) {
+            for pair in hits.as_chunks::<2>().0 {
                 if pair[1] - pair[0] > 1e-9 {
                     intervals.push((pair[0], pair[1]));
                 }
@@ -121,6 +121,7 @@ fn clip_segment(a: P, b: P, area: BBox) -> Option<(P, P)> {
     }
     Some((a.lerp(b, lo), a.lerp(b, hi)))
 }
+#[expect(clippy::too_many_arguments, reason = "Keep the four masks, paper bounds, and hatch parameters explicit")]
 pub(super) fn hatch(
     dark: &[Polyline],
     middle: &[Polyline],
@@ -198,9 +199,9 @@ mod tests {
             max: p(10., 10.),
         };
         let out = hatch(
-            &[left.clone()],
+            std::slice::from_ref(&left),
             &[],
-            &[left, right.clone()],
+            &[left.clone(), right.clone()],
             &[],
             area,
             0.,
@@ -210,9 +211,16 @@ mod tests {
         .unwrap();
         assert_eq!(out[0].len(), 10);
         assert!(out[0].iter().all(|l| (l[0].dist(l[1]) - 10.).abs() < 1e-9));
-        let clipped = hatch(&[], &[], &[right.clone()], &[right], area, 0., 1., &|| {
-            false
-        })
+        let clipped = hatch(
+            &[],
+            &[],
+            std::slice::from_ref(&right),
+            std::slice::from_ref(&right),
+            area,
+            0.,
+            1.,
+            &|| false,
+        )
         .unwrap();
         assert!(clipped[0].is_empty());
     }

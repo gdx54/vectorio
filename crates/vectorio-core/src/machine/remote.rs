@@ -195,7 +195,7 @@ pub fn run_with(mut bridge: Bridge, settings: MachineSettings, cmds: mpsc::Recei
                 for note in notes {
                     match &note {
                         Notice::Paused | Notice::PenChange(_) | Notice::Button => { if let Some(c) = &control { c.pause(); } paused = true; }
-                        Notice::Resumed => { if let Some(c) = &control { c.resume(); } paused = false; }
+                        Notice::Resumed | Notice::ButtonResumed => { if let Some(c) = &control { c.resume(); } paused = false; }
                         Notice::Ready { .. } => if queue.pop_front() == Some(true) && !queue.contains(&true) { control = None },
                         Notice::Lost(_) | Notice::Closed => ended = true,
                         _ => {}
@@ -391,9 +391,39 @@ mod tests {
 
     #[test]
     fn notices_round_trip() {
-        for note in [Notice::Lost(MachineError::Busy), Notice::Step { index: 3, total: 9 }, Notice::Paused, Notice::Done(super::super::Outcome::Stopped)] {
+        for note in [Notice::Lost(MachineError::Busy), Notice::Step { index: 3, total: 9 }, Notice::Paused, Notice::Button, Notice::ButtonResumed, Notice::Done(super::super::Outcome::Stopped)] {
             let text = serde_json::to_string(&note).unwrap();
             assert_eq!(serde_json::from_str::<Notice>(&text).unwrap(), note);
         }
+    }
+
+    #[test]
+    fn board_button_pause_and_resume_sync_without_extra_orders() {
+        use crate::{output::{prepare, OutputSettings}, p, Paper, Pen, PlotLayer, PlotSettings};
+        let script = vec![Notice::Connected("2.8.1".into()), Notice::Ready { engaged: false },
+            Notice::Step { index: 0, total: 2 }, Notice::Button, Notice::Paused, Notice::ButtonResumed, Notice::Resumed,
+            Notice::Done(super::super::Outcome::Finished), Notice::Ready { engaged: true }, Notice::Closed];
+        let (port, orders) = fake_bridge(script);
+        let plan = prepare(&[PlotLayer { pen: 0, paths: vec![vec![p(2.0, 2.0), p(9.0, 4.0)]] }],
+            &Paper { name: "Prueba".into(), width_mm: 30.0, height_mm: 20.0, margin_mm: 0.0 },
+            &[Pen::new("Negro", [0, 0, 0], 0.5)], &PlotSettings::default(), &OutputSettings::default()).unwrap();
+        let (tx, rx) = mpsc::channel();
+        let notes: Arc<std::sync::Mutex<Vec<Notice>>> = Arc::default();
+        let got = notes.clone();
+        let client = std::thread::spawn(move || {
+            run_with(Bridge::with_port("127.0.0.1", port), MachineSettings::default(), rx, &|n| got.lock().unwrap().push(n));
+        });
+        let control = Arc::new(Control::default());
+        tx.send(Command::Plot(Arc::new(plan), PlotSettings::default(), control.clone())).unwrap();
+        let start = Instant::now();
+        while !notes.lock().unwrap().contains(&Notice::Closed) {
+            assert!(start.elapsed() < Duration::from_secs(10));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        client.join().unwrap();
+        assert!(!control.is_paused());
+        let got = notes.lock().unwrap();
+        assert!(got.contains(&Notice::Button) && got.contains(&Notice::ButtonResumed));
+        assert_eq!(orders.lock().unwrap().len(), 1, "no Pause or Resume sent back to bridge");
     }
 }

@@ -717,6 +717,7 @@ impl Engine {
         result.seconds = start.elapsed().as_secs_f64();
         Ok(result)
     }
+    #[expect(clippy::too_many_arguments, reason = "The shared finishing stage receives each draw input explicitly")]
     fn finish(
         &mut self,
         drawing: &Drawing,
@@ -786,6 +787,7 @@ impl Engine {
         });
         Ok(lines)
     }
+    #[expect(clippy::too_many_arguments, reason = "The common render stage serves both cached and fresh surfaces")]
     fn render(
         &mut self,
         source: Arc<Mesh>,

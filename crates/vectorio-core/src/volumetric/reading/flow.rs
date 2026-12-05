@@ -201,6 +201,7 @@ impl Occupancy {
             .push(p);
     }
 }
+#[expect(clippy::too_many_arguments, reason = "Tracing uses separate sampling, integration, and cancellation inputs")]
 fn trace(
     surface: &Surface,
     face: usize,

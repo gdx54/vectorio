@@ -67,14 +67,14 @@ A Rust desktop application for making beautiful things with a pen plotter (EasyD
 - Fills, vectorization (thresholding, EDT, contours, thinning, and k-means), and route optimization are distributed across CPU cores with rayon.
 - Calculations run on background threads. While dragging an object, its last computed geometry is transformed immediately.
 
-## Interface (macOS 27 styling)
+## Native macOS interface
 
 - A consistent toolbar integrated with the window controls.
 - Floating glass panels with readable contents.
 - Concentric corner radii: 18 pt panels and 8 pt controls.
 - SF Pro typography.
-- Settings (⌘, or Vectorio → Settings): Light, Dark, or System appearance, also available under View → Appearance; interface scale, starter ideas, paper color, plotter name, and defaults for new documents (paper, speeds, and drying). Use this document copies values from the current project. Settings apply immediately and are saved in `~/Library/Application Support/Vectorio/preferencias.json`.
-- Language: System, Spanish, or English. Panels, menus, notices, paper sizes, styles, fonts, and default pen names in new documents are translated; text already saved in projects remains unchanged. Internal core error messages remain in Spanish. Strings live in `crates/vectorio-app/locales/app.yml`, keyed by Spanish source text; a test fails if any translation is missing.
+- Settings (⌘,) includes language, appearance, paper color, plotter settings and defaults for new documents. Vectorio saves them in `~/Library/Application Support/Vectorio/preferencias.json`.
+- Choose System, Spanish, or English. Vectorio formats measurements with the corresponding decimal separator and preserves user-entered names and project text. The app strings are in `macos/VectorioApp/Resources/Localizable.xcstrings`.
 
 ## Keyboard shortcuts
 
@@ -84,10 +84,10 @@ The full list is available in the app with ⌘/.
 |---|---|
 | V · P · T · S | Select · Freehand · Text box · Shapes |
 | T + drag · ⌘Enter | Draw a text box · Page break in the editor |
-| I · ⇧⌘I | Photo → drawing |
+| ⇧⌘I | Open an image in Photo |
 | ⌘Z / ⇧⌘Z | Undo / Redo |
 | ⌘D · ⌫ | Duplicate · Delete (deletes a pen when the pen list has focus) |
-| ⌘W · ⌘Q | Close window (the app stays open; Dock restores the document) · Quit |
+| ⌘W · ⌘Q | Close window · Quit |
 | ⌘A · drag in empty space · ⇧/⌘ click | Select all · Selection box · Add or remove |
 | ⇥ · ⇧⇥ | Next / previous object |
 | Esc | Cancel, close, deselect |
@@ -95,19 +95,23 @@ The full list is available in the app with ⌘/.
 | ⌘, | Settings |
 | ⌘S · ⇧⌘S · ⌘O · ⌘E · ⇧⌘E · ⌘N | Save · Save as · Open · Export SVG · One SVG per pen · New |
 | Arrow keys (⇧) | Move 1 mm (10 mm) |
-| ⌘1 · ⌘2 · ⌘3 · ⌘4 | Design · Create · Output · Volume |
-| N (in Create, outside text fields) | Randomize parameters and seed, respecting locks |
+| ⌘1 · ⌘2 · ⌘3 · ⌘4 · ⌘5 | Design · Scenes · Photo · 3D Model · Output |
+| N (with the Scenes canvas focused) | Randomize parameters and seed, respecting locks |
 | ⌘= · ⌘− · Pinch · ⌘ + wheel | Zoom |
-| Space + drag | Pan (in Output, Space plays the simulation) |
+| Space + drag | Pan (in Output, use ⇧ Space + drag and press Space to play or pause) |
 | ⌘0 · ⇧⌘0 | Fit to window · Actual size |
 | ⇧ while moving / rotating | Lock axis / use 15° steps |
 
 ## Build
 
+Requires macOS 26+, Xcode 26+ with the Metal Toolchain, XcodeGen, stable Rust, and Python 3.
+
 ```bash
 export PATH=/opt/homebrew/opt/rustup/bin:$PATH
 cargo test --workspace --locked
-cargo run --release -p vectorio-app
+python3 scripts/build-rust-ffi.py
+xcodegen generate --spec macos/project.yml
+xcodebuild -project macos/Vectorio.xcodeproj -scheme Vectorio test
 ```
 
 ## Install on macOS
@@ -123,12 +127,13 @@ Development and test profiles omit debug symbols and incremental compilation to 
 ## Structure
 
 - `crates/vectorio-core`: tested application logic: geometry, fonts, fills, shapes, vectorization and optical mixing (`mix`), optimization, accumulation maps and drying plans (`output`), SVG, documents and generated groups (`generate`), and the scene engine (`scene`).
-- `crates/vectorio-app`: the eframe/egui interface: `app`, `canvas`, `commands`, `create` (generators), `inspector`, `vectorize_ui`, `output` (output preparation), `prefs` and `prefs_ui` (settings), `colorpanel` (integrated color editor), and `theme`.
+- `crates/vectorio-engine`: session state, workers and preferences.
+- `crates/vectorio-ffi`: UniFFI commands and binary render buffers.
+- `macos/VectorioApp`: SwiftUI workspaces, AppKit interaction and Metal rendering.
 - `crates/vectorio-core/fonts`: single-line SVG fonts.
 
 ## Next steps
 
-- EBB serial driver for sending directly to EasyDraw, with pen-change pauses.
 - Named groups.
 - Layer-aware fill clipping so lower objects are not drawn beneath upper objects.
 - A glyph editor.

@@ -167,7 +167,7 @@ pub(super) fn draw(
                         if budget > 2_000_000 {
                             return Err("La mezcla supera el detalle permitido; aumenta la separación o reduce las tintas.".into());
                         }
-                        if budget % 1024 == 0 && cancel() {
+                        if budget.is_multiple_of(1024) && cancel() {
                             return Err("Cálculo cancelado.".into());
                         }
                         let f = |t: f64| {

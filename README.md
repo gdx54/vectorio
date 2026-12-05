@@ -1,25 +1,28 @@
 # Vectorio
 
-A Rust desktop app for creating vector drawings for pen plotters.
+A native macOS app for creating vector drawings for pen plotters. SwiftUI and Metal provide the interface, and Rust handles the drawing and plotting.
 
 ![Vectorio · Relief](assets/branding/vectorio-icon.png)
 
-Four workspaces share a single document:
+Five workspaces share a single document:
 
 - **Design**: single-line text, shapes, freehand drawing, layers, and independent inks.
-- **Create**: scenes and generators with reproducible seeds, color sets, and live previews.
-- **Volume**: OBJ/STL models, composable rendering passes, shadows, reading maps, optical mixing, isolines, perspective, and multiview sheets. 3D objects retain their editable recipes.
+- **Scenes**: generators with reproducible seeds, locked parameters, ink sets, and live previews.
+- **Photo**: image adjustments, vectorization, and live photos that can be edited after placement.
+- **3D Model**: OBJ/STL models, composable rendering passes, shadows, reading maps, optical mixing, isolines, perspective, and multiview sheets. 3D objects retain their editable recipes.
 - **Output**: paths grouped by ink, simulation, scheduling with drying times, and SVG export in millimeters.
 
-The interface supports Spanish and English. Installation and native controls are designed for macOS. Direct communication with a plotter is not implemented yet.
+Choose Spanish, English, or the system language in Settings. Output connects to an EiBotBoard plotter over USB or through the Raspberry Pi bridge over Wi-Fi.
 
 ## Build and test
 
-You need stable Rust, Python 3, and the Xcode command line tools on macOS.
+You need macOS 26 or later, Xcode 26 or later with the Metal Toolchain, XcodeGen, stable Rust, and Python 3.
 
 ```sh
 cargo test --workspace --locked
-cargo run --release -p vectorio-app
+python3 scripts/build-rust-ffi.py
+xcodegen generate --spec macos/project.yml
+xcodebuild -project macos/Vectorio.xcodeproj -scheme Vectorio test
 ```
 
 If Rust was installed through Homebrew and `cargo` is missing from your terminal:
@@ -32,13 +35,9 @@ export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
 
 ### Download the installer
 
-Download `Vectorio-<version>-arm64.dmg` from [Releases](https://github.com/gdx54/vectorio/releases), open it and drag **Vectorio** onto **Applications**. It requires a Mac with Apple silicon and macOS 11 or later.
+Download `Vectorio-<version>-arm64.dmg` from [Releases](https://github.com/gdx54/vectorio/releases), open it and drag **Vectorio** onto **Applications**. The distributed build requires a Mac with Apple silicon and macOS 26 or later.
 
-The app is not notarized by Apple, so the first launch is blocked. Open **System Settings → Privacy & Security** and click **Open Anyway**, or run:
-
-```sh
-xattr -dr com.apple.quarantine /Applications/Vectorio.app
-```
+If macOS asks you to review the downloaded ad hoc-signed app, use **System Settings → Privacy & Security → Open Anyway**.
 
 ### Build from source
 
@@ -64,7 +63,7 @@ This also removes examples and screenshots generated inside `target/`. Save any 
 
 ## Documentation
 
-All project documentation is in English. The [documentation index](docs/README.md) groups it by area: Volume, Create, reference and history.
+The [documentation index](docs/README.md) groups it by area: Volume, Create, reference and history.
 
 - [Features, installation, and keyboard shortcuts](LEEME.md).
 - [Volume redesign plan](docs/volumen/plan-rediseno.md).
@@ -74,11 +73,11 @@ All project documentation is in English. The [documentation index](docs/README.m
 - [Reusable palettes and the unified scene catalog](docs/paletas-y-catalogo-escenas.md).
 - [View-dependent contours and large-model performance](docs/volumen/contours-and-large-models.md).
 
-The core lives in `crates/vectorio-core`; the egui interface lives in `crates/vectorio-app`. `.vectorio` projects preserve objects, inks, and recipes. Historical plans describe the state and intentions at their recorded dates.
+The Rust core lives in `crates/vectorio-core`, session and worker logic in `crates/vectorio-engine`, and the UniFFI bridge in `crates/vectorio-ffi`. The app and its Spanish/English string catalog live in `macos/VectorioApp`. Existing `.vectorio` projects preserve objects, inks, and recipes. The previous egui source remains as historical reference outside the Cargo workspace.
 
 ## Contributing
 
-Ideas, fixes, new generators and effects, and builds for Windows or Linux are welcome. Only macOS has been tested so far. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Ideas, fixes, new generators, and effects are welcome. The Rust core is independent of the macOS interface. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licenses and credits
 

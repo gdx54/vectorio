@@ -6,7 +6,7 @@ Vectorio puede trazar en la EasyDraw/MakerQ (placa EiBotBoard) a través de una 
 
 1. Máquina → «Máquina: pluma, origen y recorrido» → **Conexión: Wi-Fi (Raspberry Pi)** y el nombre de la Raspberry (`pizero.local`) o su IP. Se guarda en las preferencias (`machine.wifi`, `machine.wifi_host`).
 2. **Conectar** o **Trazar en la máquina**, como por USB. La primera vez macOS pide permiso de **red local** para Vectorio: hay que aceptarlo (Ajustes del Sistema → Privacidad y seguridad → Red local).
-3. Pausar, Continuar, Parar, cambios de tinta, botón de la placa, secado, pausa programada, Volver al origen y Desconectar al terminar funcionan igual que por USB.
+3. Pausar, Continuar, Parar, cambios de tinta, botón de la placa (pausa y reanudación), secado, pausa programada, Volver al origen y Desconectar al terminar funcionan igual que por USB.
 4. Para desenchufar la Raspberry, sin conexión: **Apagar Raspberry** (junto a su nombre) y confirmar. Se desenchufa cuando se apaga su luz verde, unos 20 segundos. La Raspberry lo rechaza mientras alguien usa la máquina.
 
 Apagar necesita una regla de `sudo` en la Raspberry, creada una vez con su contraseña:
