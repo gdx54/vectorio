@@ -95,6 +95,7 @@ pub struct ArtDrawing {
 }
 type FieldKey = (WavePattern, f64, f64, f64, f64, u64);
 type EdgeKey = (MeshColor, usize, usize, bool, f64, f64, Option<f64>);
+type ArtResult = (Vec<DrawingPart>, Arc<Vec<Contour>>, ArtDrawing);
 #[derive(Default)]
 pub(super) struct Cache {
     mesh: Option<Arc<Mesh>>,
@@ -119,7 +120,7 @@ impl Cache {
         camera: Camera,
         area: BBox,
         cancel: &dyn Fn() -> bool,
-    ) -> Result<(Vec<DrawingPart>, Arc<Vec<Contour>>, ArtDrawing), String> {
+    ) -> Result<ArtResult, String> {
         if self.mesh.as_ref().is_none_or(|m| !Arc::ptr_eq(m, &mesh)) {
             *self = Self::default();
             self.mesh = Some(mesh.clone());

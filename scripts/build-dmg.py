@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Genera el instalador de macOS: target/dist/Vectorio-<versión>-<arquitectura>.dmg.
-
-El .dmg contiene Vectorio.app y un acceso a Aplicaciones para arrastrarla.
-No toca la instalación de /Applications."""
+"""Genera target/dist/Vectorio-<versión>-<arquitectura>.dmg con la edición SwiftUI."""
 
 import importlib.util
 from pathlib import Path
 import platform
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,34 +17,27 @@ spec.loader.exec_module(installer)
 def main():
     if sys.platform != "darwin":
         sys.exit("El instalador .dmg solo se genera en macOS.")
-    env, cargo = installer.rust_env()
-    env.setdefault("MACOSX_DEPLOYMENT_TARGET", "11.0")
-    print("Compilando Vectorio…", flush=True)
-    installer.run([cargo, "build", "--release", "--locked", "-p", "vectorio-app"], env)
-    target = installer.target_directory(cargo, env)
-    binary = target / "release/vectorio"
-    version = installer.project_version()
-    arch = platform.machine()
-    dist = target / "dist"
+    env = installer.build_env()
+    dist = installer.TARGET / "dist"
     dist.mkdir(parents=True, exist_ok=True)
-    dmg = dist / "Vectorio-{}-{}.dmg".format(version, arch)
-
-    with tempfile.TemporaryDirectory(prefix="vectorio-dmg-") as temporary:
+    dmg = dist / f"Vectorio-{installer.project_version()}-{platform.machine()}.dmg"
+    with installer.build_lock(), tempfile.TemporaryDirectory(prefix="vectorio-dmg-", dir=dist) as temporary:
+        bundle = installer.build_native(env)
         root = Path(temporary) / "Vectorio"
         root.mkdir()
-        # Sin la ruta del proyecto: el .dmg se publica.
-        installer.write_bundle(root / "Vectorio.app", binary, {"distribution": "dmg"}, env)
+        installer.write_native_bundle(root / "Vectorio.app", bundle, env)
         (root / "Applications").symlink_to("/Applications")
-        if dmg.exists():
-            dmg.unlink()
+        staged_image = Path(temporary) / dmg.name
         installer.run(["/usr/bin/hdiutil", "create", "-volname", "Vectorio", "-srcfolder", root,
-                       "-fs", "HFS+", "-format", "UDZO", "-ov", dmg], env)
-    print("Instalador listo: {}".format(dmg))
+                       "-fs", "HFS+", "-format", "UDZO", staged_image], env)
+        installer.run(["/usr/bin/hdiutil", "verify", staged_image], env)
+        staged_image.replace(dmg)
+    print(f"Instalador listo: {dmg}")
 
 
 if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
-        print("No se ha generado el instalador: {}".format(error), file=sys.stderr)
+        print(f"No se ha generado el instalador: {error}", file=sys.stderr)
         sys.exit(1)

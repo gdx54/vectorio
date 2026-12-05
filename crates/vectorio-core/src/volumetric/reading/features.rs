@@ -28,8 +28,8 @@ fn frame(n: V3) -> [V3; 2] {
 }
 fn solve(mut m: [[f64; 3]; 3], mut b: [f64; 3]) -> [f64; 3] {
     let regularizer = (m[0][0] + m[1][1] + m[2][2]) * 1e-10 + 1e-20;
-    for i in 0..3 {
-        m[i][i] += regularizer;
+    for (i, row) in m.iter_mut().enumerate() {
+        row[i] += regularizer;
     }
     for i in 0..3 {
         let pivot = (i..3)
@@ -40,10 +40,11 @@ fn solve(mut m: [[f64; 3]; 3], mut b: [f64; 3]) -> [f64; 3] {
         if m[i][i].abs() < 1e-25 {
             return [0.; 3];
         }
+        let pivot_row = m[i];
         for j in i + 1..3 {
-            let f = m[j][i] / m[i][i];
-            for k in i..3 {
-                m[j][k] -= f * m[i][k];
+            let f = m[j][i] / pivot_row[i];
+            for (value, pivot_value) in m[j][i..].iter_mut().zip(&pivot_row[i..]) {
+                *value -= f * pivot_value;
             }
             b[j] -= f * b[i];
         }
@@ -182,10 +183,12 @@ impl Shape {
         Ok(out)
     }
 }
+type FlowEntry = (Arc<Shape>, bool, f64, f64, Arc<Vec<Vec<V3>>>);
+
 #[derive(Default)]
 pub(super) struct Cache {
     entries: Vec<(Arc<Mesh>, usize, Arc<Shape>)>,
-    flows: Vec<(Arc<Shape>, bool, f64, f64, Arc<Vec<Vec<V3>>>)>,
+    flows: Vec<FlowEntry>,
     #[cfg(test)]
     pub builds: usize,
     #[cfg(test)]

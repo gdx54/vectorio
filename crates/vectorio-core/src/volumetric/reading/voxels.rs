@@ -81,7 +81,7 @@ impl Grid {
                         grid.cells[i] = true;
                     };
                     if geometry.closed && hits.len() % 2 == 0 {
-                        for interval in hits.chunks_exact(2) {
+                        for interval in hits.as_chunks::<2>().0 {
                             let first = (interval[0] - 0.5).ceil().max(0.) as usize;
                             let end = (interval[1] - 0.5).ceil().min(size[axis] as f64) as usize;
                             for k in first..end {
@@ -100,6 +100,7 @@ impl Grid {
     }
 }
 
+#[expect(clippy::too_many_arguments, reason = "Voxel rendering uses separate geometry, sampling, and cancellation inputs")]
 pub(super) fn draw(
     d: &Drawing,
     s: &Settings,

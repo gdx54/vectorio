@@ -37,6 +37,7 @@ pub enum Notice {
     Paused,
     Resumed,
     Button,
+    ButtonResumed,
     /// Espera de secado de tantos ms.
     Drying(u32),
     Done(Outcome),
@@ -78,6 +79,7 @@ pub fn run<L: Link>(open: impl FnOnce() -> Result<L, MachineError>, settings: Ma
                     Event::Step { index, total } => Notice::Step { index, total },
                     Event::PenChange { pen } => Notice::PenChange(pen),
                     Event::Button => Notice::Button,
+                    Event::ButtonResumed => Notice::ButtonResumed,
                     Event::Paused => Notice::Paused,
                     Event::Resumed => Notice::Resumed,
                     Event::Drying { ms } => Notice::Drying(ms),
@@ -105,6 +107,7 @@ pub fn run<L: Link>(open: impl FnOnce() -> Result<L, MachineError>, settings: Ma
 /// Órdenes por la entrada de `vectorio-machine` (una línea JSON cada una). Pausa, sigue y
 /// para actúan al momento sobre el trazado en curso.
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[expect(clippy::large_enum_variant, reason = "The public wire command keeps the plan inline for its callers")]
 pub enum Wire {
     Settings(MachineSettings),
     Pen(bool),

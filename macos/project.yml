@@ -1,0 +1,70 @@
+name: Vectorio
+options:
+  developmentLanguage: es
+  deploymentTarget:
+    macOS: '26.0'
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    MACOSX_DEPLOYMENT_TARGET: '26.0'
+    SYMROOT: $(SRCROOT)/../target/macos
+    ONLY_ACTIVE_ARCH: YES
+    MARKETING_VERSION: '0.0.0'
+    CURRENT_PROJECT_VERSION: '1'
+targets:
+  Vectorio:
+    type: application
+    platform: macOS
+    sources:
+      - path: VectorioApp
+        excludes:
+          - Resources/Info.plist
+          - Bridge/Generated/**
+      - path: VectorioApp/Bridge/Generated/VectorioBridge.swift
+      - path: ../packaging/macos/Vectorio.icns
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.vectorio.mac
+        INFOPLIST_FILE: VectorioApp/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_IDENTITY: '-'
+        SWIFT_INSTALL_OBJC_HEADER: NO
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/VectorioApp/Bridge/Generated
+        OTHER_SWIFT_FLAGS:
+          - -Xcc
+          - -fmodule-map-file=$(SRCROOT)/VectorioApp/Bridge/Generated/VectorioBridgeFFI.modulemap
+        OTHER_LDFLAGS:
+          - $(SRCROOT)/VectorioApp/Bridge/Generated/libvectorio_ffi.a
+          - -lc++
+    dependencies:
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: AppKit.framework
+      - sdk: UniformTypeIdentifiers.framework
+      - sdk: IOKit.framework
+      - sdk: Security.framework
+      - sdk: SystemConfiguration.framework
+  VectorioTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: VectorioTests
+      - path: VectorioApp/App/Localization.swift
+      - path: VectorioApp/Resources/Localizable.xcstrings
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.vectorio.mac.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Vectorio:
+    build:
+      targets:
+        Vectorio: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - VectorioTests

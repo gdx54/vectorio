@@ -42,6 +42,7 @@ pub(super) fn grid(
     }
     Ok(encode::clip(&lines, area))
 }
+#[expect(clippy::too_many_arguments, reason = "Keep the reading inputs and mark parameters explicit at the dispatcher")]
 pub(super) fn marks(
     d: &Drawing,
     s: &Settings,
@@ -301,6 +302,7 @@ impl Horizon {
         self.segments.push(segment);
     }
 }
+#[expect(clippy::too_many_arguments, reason = "Keep the horizon geometry and rendering inputs explicit at the dispatcher")]
 pub(super) fn horizons(
     d: &Drawing,
     map: &ReadingMap,

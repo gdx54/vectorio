@@ -1191,6 +1191,12 @@ _version: 2
   en: "VIBRATION"
 "Variación":
   en: "Variation"
+"Vectorio Mano · clásica":
+  en: "Vectorio Hand · classic"
+"Vectorio Mano · moderna":
+  en: "Vectorio Hand · modern"
+"Vectorio Mano · rotulador":
+  en: "Vectorio Hand · marker"
 "Vectorio · cuidada":
   en: "Vectorio · neat"
 "Vectorio · manuscrita":

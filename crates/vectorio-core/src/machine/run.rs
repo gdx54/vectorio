@@ -133,6 +133,7 @@ pub enum Event {
     /// Se pulsó el botón de la placa: queda en pausa, pluma arriba. Se sigue con
     /// `Control::resume` o se acaba con `Control::stop`.
     Button,
+    ButtonResumed,
     Paused,
     Resumed,
     /// Pluma arriba y quieta `ms` milisegundos para que se seque la tinta que va a pisar.
@@ -153,6 +154,8 @@ enum Flow {
 
 /// Cada cuánto se consulta el botón de la placa durante el movimiento, ms de tramos.
 const BUTTON_EVERY_MS: u32 = 200;
+const BUTTON_RESUME_SETTLE: Duration = Duration::from_millis(350);
+const BUTTON_RESUME_BOUNCE: Duration = Duration::from_millis(200);
 
 /// Máquina conectada. Su origen es donde estaba el carro al conectar o al llamar a
 /// `set_origin_here`; desde ahí se lleva la cuenta exacta de pasos.
@@ -439,14 +442,38 @@ impl<L: Link> Plotter<L> {
         self.set_pen(true, lift_ms)?;
         on_event(Event::Paused);
         let paused = Instant::now();
+        let mut cleared = false;
+        let mut last_button = paused;
+        let mut by_button = false;
         while control.is_paused() {
             if control.is_stopped() { return Ok(Flow::Stop); }
+            if paused.elapsed() >= BUTTON_RESUME_SETTLE {
+                if !cleared {
+                    self.clear_button()?;
+                    cleared = true;
+                    last_button = Instant::now();
+                } else if last_button.elapsed() >= Duration::from_millis(BUTTON_EVERY_MS as u64) {
+                    last_button = Instant::now();
+                    if self.ebb.button()? {
+                        let until = Instant::now() + BUTTON_RESUME_BOUNCE;
+                        while Instant::now() < until {
+                            if control.is_stopped() { return Ok(Flow::Stop); }
+                            std::thread::sleep(Duration::from_millis(30));
+                        }
+                        self.clear_button()?;
+                        by_button = true;
+                        control.resume();
+                        break;
+                    }
+                }
+            }
             std::thread::sleep(Duration::from_millis(30));
         }
         // La tinta se sigue secando durante la pausa o el cambio de tinta.
         self.clock_ms += paused.elapsed().as_millis() as u64;
         if control.is_stopped() { return Ok(Flow::Stop); }
         if was_down { self.set_pen(false, lift_ms)?; }
+        if by_button { on_event(Event::ButtonResumed); }
         on_event(Event::Resumed);
         Ok(Flow::Go)
     }
@@ -472,6 +499,8 @@ mod tests {
         moves: usize,
         /// Se pulsa el botón al llegar a este número de tramos.
         press_at_move: Option<usize>,
+        /// Pulsación simulada directa para pruebas de reanudación.
+        button_latch: bool,
     }
 
     #[derive(Clone, Default)]
@@ -499,8 +528,9 @@ mod tests {
                     String::new()
                 }
                 "QB" => {
-                    let pressed = s.press_at_move.is_some_and(|n| s.moves >= n);
-                    if pressed { s.press_at_move = None; }
+                    let pressed = s.button_latch || s.press_at_move.is_some_and(|n| s.moves >= n);
+                    s.button_latch = false;
+                    if s.press_at_move.is_some_and(|n| s.moves >= n) { s.press_at_move = None; }
                     if pressed { "1" } else { "0" }.into()
                 }
                 "SC" | "EM" => String::new(),
@@ -787,5 +817,36 @@ mod tests {
         assert!(!MachineSettings { pen_up_pct: 120.0, ..Default::default() }.valid());
         assert!(matches!(Plotter::connect(SimLink::default(), MachineSettings { accel: 0.0, ..Default::default() }),
             Err(MachineError::InvalidSettings)));
+    }
+
+    #[test]
+    fn board_button_pauses_ignores_bounce_and_resumes() {
+        let link = SimLink::default();
+        link.0.lock().unwrap().press_at_move = Some(30);
+        let mut plotter = Plotter::connect(link.clone(), MachineSettings::default()).unwrap();
+        let (out, motion) = sample_plan();
+        let control = Control::default();
+        let mut events = Vec::new();
+        let sim_for_press = link.clone();
+        let r = plotter.execute(&out, &motion, &control, &mut |e| {
+            events.push(e.clone());
+            match e {
+                Event::PenChange { .. } => control.resume(),
+                Event::Paused => {
+                    // Bounce immediately after pause must be discarded by BUTTON_RESUME_SETTLE.
+                    sim_for_press.0.lock().unwrap().button_latch = true;
+                    let sim = sim_for_press.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(Duration::from_millis(500));
+                        sim.0.lock().unwrap().button_latch = true;
+                    });
+                }
+                _ => {}
+            }
+        }).unwrap();
+        assert_eq!(r, Outcome::Finished);
+        assert!(events.contains(&Event::Button));
+        assert!(events.contains(&Event::ButtonResumed));
+        assert!(events.contains(&Event::Resumed));
     }
 }

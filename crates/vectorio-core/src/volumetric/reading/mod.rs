@@ -381,18 +381,14 @@ impl ReadingParams {
         }
     }
 }
+type SurfaceEntry = (Arc<Mesh>, Camera, f64, Option<(f64, f64)>, Arc<surface::Surface>);
+
 #[derive(Default)]
 pub(super) struct Cache {
     fields: fields::Cache,
     features: features::Cache,
     results: Vec<ResultEntry>,
-    surfaces: Vec<(
-        Arc<Mesh>,
-        Camera,
-        f64,
-        Option<(f64, f64)>,
-        Arc<surface::Surface>,
-    )>,
+    surfaces: Vec<SurfaceEntry>,
     light: super::shadow::Cache,
 }
 impl Cache {
@@ -457,6 +453,7 @@ struct ResultEntry {
     lines: Arc<Vec<Vec<Polyline>>>,
 }
 impl Cache {
+    #[expect(clippy::too_many_arguments, reason = "The reading stage receives its draw inputs and cancellation explicitly")]
     pub fn process(
         &mut self,
         d: &Drawing,

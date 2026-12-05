@@ -1,8 +1,8 @@
 # Vectorio
 
-- Rust desktop application for pen plotters. The core is in `crates/vectorio-core`; the egui interface is in `crates/vectorio-app`.
-- Preserve Spanish in the interface and the separation between objects/layers and inks.
-- Add `/opt/homebrew/opt/rustup/bin` to PATH if `cargo` is unavailable.
+- Native macOS application for pen plotters. The Rust core lives in `crates/vectorio-core`, session logic in `crates/vectorio-engine`, the UniFFI bridge in `crates/vectorio-ffi`, and SwiftUI, AppKit and Metal in `macos/VectorioApp`.
+- Preserve Spanish source and English translations in `macos/VectorioApp/Resources/Localizable.xcstrings`. Keep objects and layers independent of inks.
+- Add `/opt/homebrew/opt/rustup/bin` to PATH if `cargo` is unavailable. Native builds require macOS 26+, Xcode 26+ with the Metal Toolchain, and XcodeGen.
 - After code changes, run the appropriate checks and update the macOS installation with `python3 scripts/install-macos.py`. The user-authorized installation destination is `/Applications/Vectorio.app`.
 - Do not close or restart windows containing the user's work. An already open app continues running its current version until the next launch.
 - The installed app runs its binary directly, without a launcher that reads the source project, so macOS does not request access to Documents on every launch. The installer preserves the previous version if the build fails.

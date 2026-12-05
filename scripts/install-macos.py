@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Compila e instala Vectorio; --if-needed evita compilar si no hubo cambios.
-
-La aplicación instalada abre directamente su binario: no lee el proyecto al arrancar,
-así macOS no pide permiso para la carpeta Documentos en cada apertura."""
+"""Compila e instala la aplicación SwiftUI de Vectorio en macOS."""
 
 import argparse
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import plistlib
 import re
 import shutil
@@ -18,118 +17,132 @@ import sys
 import tempfile
 
 PROJECT = Path(__file__).resolve().parent.parent
+TARGET = PROJECT / "target"
 BUNDLE_ID = "io.vectorio.mac"
+
+
+def build_env():
+    env = os.environ.copy()
+    env["PATH"] = os.pathsep.join([
+        "/opt/homebrew/opt/rustup/bin", "/opt/homebrew/bin", "/usr/local/bin",
+        str(Path.home() / ".cargo/bin"), env.get("PATH", "/usr/bin:/bin"),
+    ])
+    return env
+
+
+def run(command, env):
+    subprocess.run([str(arg) for arg in command], cwd=PROJECT, env=env, check=True)
+
+
+@contextmanager
+def build_lock():
+    TARGET.mkdir(exist_ok=True)
+    with (TARGET / "macos-install.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def project_version():
+    manifest = (PROJECT / "Cargo.toml").read_text().split("[workspace.package]", 1)[1]
+    return re.search(r'(?m)^version\s*=\s*"([^"]+)"', manifest).group(1)
 
 
 def fingerprint():
     digest = hashlib.sha256()
-    paths = [PROJECT / "Cargo.toml", PROJECT / "Cargo.lock"]
-    for folder in ("crates", "scripts", "packaging/macos"):
+    paths = [PROJECT / "Cargo.toml", PROJECT / "Cargo.lock", PROJECT / "macos/project.yml"]
+    for folder in ("crates/vectorio-core", "crates/vectorio-engine", "crates/vectorio-ffi",
+                   "scripts", "packaging/macos", "macos/VectorioApp", "macos/VectorioTests"):
         paths.extend(p for p in (PROJECT / folder).rglob("*")
-                     if p.is_file() and "__pycache__" not in p.parts)
-    paths.append(PROJECT / "assets/branding/vectorio-icon.png")
-    paths.append(PROJECT / "assets/branding/vectorio-icon-macos.png")
-    for path in sorted(set(paths)):
-        if path.is_file():
-            digest.update(str(path.relative_to(PROJECT)).encode())
-            digest.update(b"\0")
-            digest.update(path.read_bytes())
+                     if p.is_file() and not {"__pycache__", "Generated", "target"}.intersection(p.parts)
+                     and p.name != ".DS_Store")
+    for path in sorted(paths):
+        digest.update(str(path.relative_to(PROJECT)).encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
     return digest.hexdigest()
 
 
-def run(command, env):
-    subprocess.run([str(arg) for arg in command], cwd=str(PROJECT), env=env, check=True)
-
-
-def rust_env():
-    env = os.environ.copy()
-    env["PATH"] = os.pathsep.join([
-        "/opt/homebrew/opt/rustup/bin", "/opt/homebrew/bin",
-        str(Path.home() / ".cargo/bin"), env.get("PATH", "/usr/bin:/bin")])
-    cargo = shutil.which("cargo", path=env["PATH"])
-    if not cargo:
-        raise RuntimeError("No se encuentra Rust. La versión instalada se conserva.")
-    return env, cargo
-
-
-def target_directory(cargo, env):
-    metadata = subprocess.check_output(
-        [cargo, "metadata", "--no-deps", "--format-version", "1", "--locked"],
-        cwd=str(PROJECT), env=env)
-    return Path(json.loads(metadata)["target_directory"])
-
-
-def project_version():
-    manifest = (PROJECT / "Cargo.toml").read_text()
-    return re.search(r'(?m)^version\s*=\s*"([^"]+)"', manifest).group(1)
-
-
-def write_bundle(stage, binary, build_info, env):
-    """Crea y firma (ad hoc) Vectorio.app en `stage` a partir del binario compilado."""
-    icon = PROJECT / "packaging/macos/Vectorio.icns"
-    if not icon.is_file():
-        raise RuntimeError("Falta packaging/macos/Vectorio.icns.")
+def build_native(env):
+    for tool in ("cargo", "xcodegen", "xcodebuild"):
+        if shutil.which(tool, path=env["PATH"]) is None:
+            raise RuntimeError(f"No se encuentra {tool}.")
+    run([sys.executable, PROJECT / "scripts/build-rust-ffi.py"], env)
+    run(["xcodegen", "generate", "--spec", PROJECT / "macos/project.yml"], env)
     version = project_version()
-    macos = stage / "Contents/MacOS"
-    resources = stage / "Contents/Resources"
-    macos.mkdir(parents=True)
-    resources.mkdir(parents=True)
-    shutil.copy2(binary, macos / "vectorio")
-    shutil.copy2(icon, resources / "Vectorio.icns")
-    shutil.copy2(PROJECT / "packaging/macos/VOLUMETRIC_NOTICES.txt", resources / "VOLUMETRIC_NOTICES.txt")
-    (resources / "build.json").write_text(json.dumps(
-        dict(build_info, version=version), indent=2) + "\n")
-    info = {
-        "CFBundleName": "Vectorio", "CFBundleDisplayName": "Vectorio",
-        "CFBundleIdentifier": BUNDLE_ID, "CFBundleExecutable": "vectorio",
-        "CFBundleIconFile": "Vectorio.icns", "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": version, "CFBundleVersion": version,
-        "LSMinimumSystemVersion": "11.0",
-        "NSHighResolutionCapable": True, "NSPrincipalClass": "NSApplication",
-        "NSHumanReadableCopyright": "Vectorio · MIT",
-        # Máquina por Wi-Fi: la Raspberry Pi junto al plóter está en la red local.
-        "NSLocalNetworkUsageDescription": "Vectorio se conecta con la Raspberry Pi que lleva el plóter para trazar por Wi-Fi.",
-        "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
-    }
-    with (stage / "Contents/Info.plist").open("wb") as handle:
-        plistlib.dump(info, handle)
-    run(["/usr/bin/codesign", "--force", "--deep", "--sign", "-", "--identifier", BUNDLE_ID, stage], env)
+    run(["xcodebuild", "-project", PROJECT / "macos/Vectorio.xcodeproj", "-scheme", "Vectorio",
+         "-configuration", "Release", "-destination", f"platform=macOS,arch={platform.machine()}",
+         f"MARKETING_VERSION={version}", f"CURRENT_PROJECT_VERSION={version}", "CODE_SIGNING_ALLOWED=NO",
+         "build"], env)
+    return TARGET / "macos/Release/Vectorio.app"
+
+
+def write_native_bundle(stage, source, env, stamp=None):
+    """Copia y verifica todos los recursos del bundle antes de instalarlo o empaquetarlo."""
+    shutil.copytree(source, stage, symlinks=True)
+    contents = stage / "Contents"
+    resources = contents / "Resources"
+    info = plistlib.loads((contents / "Info.plist").read_bytes())
+    if (info.get("CFBundleIdentifier") != BUNDLE_ID
+            or info.get("CFBundleExecutable") != "Vectorio"
+            or not (contents / "MacOS/Vectorio").is_file()
+            or not (resources / "default.metallib").is_file()
+            or not all((resources / lang / "Localizable.strings").is_file() for lang in ("es.lproj", "en.lproj"))):
+        raise ValueError("El origen no contiene el bundle SwiftUI completo de Vectorio.")
+    info["CFBundleShortVersionString"] = project_version()
+    info["CFBundleVersion"] = project_version()
+    (contents / "Info.plist").write_bytes(plistlib.dumps(info))
+    shutil.copy2(PROJECT / "packaging/macos/VOLUMETRIC_NOTICES.txt",
+                 resources / "VOLUMETRIC_NOTICES.txt")
+    if stamp:
+        (resources / "build.json").write_text(json.dumps(stamp, indent=2) + "\n")
+    for library in (contents / "MacOS").glob("*.dylib"):
+        run(["/usr/bin/codesign", "--force", "--sign", "-", library], env)
+    run(["/usr/bin/codesign", "--force", "--sign", "-", stage], env)
     run(["/usr/bin/codesign", "--verify", "--deep", "--strict", stage], env)
 
 
-def install(destination, if_needed):
-    destination = destination.expanduser().absolute()
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    resource = destination / "Contents/Resources"
-    stamp = resource / "build.json"
-    source_hash = fingerprint()
+def installed_executable(destination):
+    if not destination.exists():
+        return None
+    info = plistlib.loads((destination / "Contents/Info.plist").read_bytes())
+    if info.get("CFBundleIdentifier") != BUNDLE_ID:
+        raise RuntimeError("La aplicación de destino no es esta instalación de Vectorio.")
+    return info.get("CFBundleExecutable")
+
+
+def is_current(destination, stamp, env):
     try:
-        previous = json.loads(stamp.read_text())
+        previous = json.loads((destination / "Contents/Resources/build.json").read_text())
     except (OSError, ValueError):
-        previous = {}
-    if (if_needed and previous.get("source_hash") == source_hash
-            and previous.get("project") == str(PROJECT)
-            and (destination / "Contents/MacOS/vectorio").is_file()
-            and not (destination / "Contents/MacOS/VectorioLauncher").exists()):
-        print("Vectorio ya está actualizado: {}".format(destination))
+        return False
+    if previous != stamp or installed_executable(destination) != "Vectorio":
+        return False
+    return subprocess.run(
+        ["/usr/bin/codesign", "--verify", "--deep", "--strict", destination],
+        env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ).returncode == 0
+
+
+def install(destination, if_needed, source):
+    destination = destination.expanduser().absolute()
+    installed_executable(destination)
+    env = build_env()
+    stamp = {"source_hash": fingerprint(), "version": project_version(), "arch": platform.machine()}
+    if if_needed and is_current(destination, stamp, env):
+        print(f"Vectorio ya está actualizado: {destination}")
         return
+    if source is None:
+        source = build_native(env)
+    else:
+        source = source.expanduser().resolve()
+        stamp = None
+    if destination.resolve() == source.resolve():
+        raise ValueError("Indica el bundle compilado por Xcode como origen.")
 
-    if destination.exists():
-        info_path = destination / "Contents/Info.plist"
-        with info_path.open("rb") as handle:
-            info = plistlib.load(handle)
-        if info.get("CFBundleIdentifier") != BUNDLE_ID:
-            raise RuntimeError("La aplicación de destino no es esta instalación de Vectorio; no se reemplaza.")
-
-    env, cargo = rust_env()
-    print("Compilando Vectorio…", flush=True)
-    run([cargo, "build", "--release", "--locked", "-p", "vectorio-app"], env)
-    binary = target_directory(cargo, env) / "release/vectorio"
-
-    # Se prepara y firma la aplicación completa antes de tocar la versión instalada.
-    with tempfile.TemporaryDirectory(prefix=".Vectorio-stage-", dir=str(destination.parent)) as temporary:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".Vectorio-stage-", dir=destination.parent) as temporary:
         stage = Path(temporary) / "Vectorio.app"
-        write_bundle(stage, binary, {"project": str(PROJECT), "source_hash": source_hash}, env)
+        write_native_bundle(stage, source, env, stamp)
         backup = Path(temporary) / "previous.app"
         if destination.exists():
             destination.rename(backup)
@@ -139,27 +152,25 @@ def install(destination, if_needed):
             if backup.exists():
                 backup.rename(destination)
             raise
-    print("Vectorio instalado y actualizado: {}".format(destination))
+    print(f"Vectorio instalado y actualizado: {destination}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--destination", type=Path, default=Path("/Applications/Vectorio.app"))
-    parser.add_argument("--if-needed", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--if-needed", action="store_true", help="Omite el build si está instalada la misma compilación.")
+    mode.add_argument("--native-bundle", type=Path, help="Instala un bundle compilado por Xcode.")
     arguments = parser.parse_args()
     if sys.platform != "darwin":
         parser.error("Este instalador es para macOS.")
-    target = PROJECT / "target"
-    target.mkdir(exist_ok=True)
-    # Dos instalaciones a la vez no deben pisarse.
-    with (target / "macos-install.lock").open("w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        install(arguments.destination, arguments.if_needed)
+    with build_lock():
+        install(arguments.destination, arguments.if_needed, arguments.native_bundle)
 
 
 if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
-        print("No se ha actualizado Vectorio: {}".format(error), file=sys.stderr)
+        print(f"No se ha actualizado Vectorio: {error}", file=sys.stderr)
         sys.exit(1)

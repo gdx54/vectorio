@@ -33,6 +33,7 @@ fn ring_intervals(a: P, b: P, rings: &[Polyline]) -> Vec<(f64, f64)> {
         })
         .collect()
 }
+#[expect(clippy::too_many_arguments, reason = "Keep the section geometry and drawing parameters explicit at the dispatcher")]
 pub(super) fn draw(
     d: &Drawing,
     s: &Settings,

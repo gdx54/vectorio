@@ -81,7 +81,7 @@ pub(super) fn reduced(
         if cancel() {
             return Err("Cálculo cancelado.".into());
         }
-        for t in indices.chunks_exact(3) {
+        for t in indices.as_chunks::<3>().0 {
             triangles.push([t[0] as usize, t[1] as usize, t[2] as usize]);
             if !mesh.face_objects.is_empty() {
                 owners.push(owner);

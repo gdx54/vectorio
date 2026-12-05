@@ -69,7 +69,7 @@ fn bridge(chains: Vec<Polyline>, snap: f64) -> Vec<Polyline> {
     // Extremo `2 * k + lado`: punto y tangente hacia fuera.
     let end = |k: usize| -> (P, P) {
         let line = &chains[open[k / 2]];
-        let (tip, inner) = if k % 2 == 0 {
+        let (tip, inner) = if k.is_multiple_of(2) {
             (line[0], line[1])
         } else {
             (line[line.len() - 1], line[line.len() - 2])

@@ -1,6 +1,8 @@
 //! Texto «a mano» de un solo trazo para el plotter.
 //!
-//! Hay dos familias de letra:
+//! Hay tres familias de letra:
+//! - Las manos de Vectorio (ver `mano`): letra manuscrita propia, editable en archivos de
+//!   texto, con enlaces entre letras decididos por reglas de entrada y salida.
 //! - Las tipografías SVG de trazo único de Hershey Text (ver `svgfont`), varias de ellas
 //!   cursivas pensadas para enlazar letras.
 //! - La tipografía propia de Vectorio, descrita aquí con trazos en una rejilla: línea base
@@ -13,6 +15,7 @@
 //! único trazo para no levantar el rotulador.
 
 use crate::geom::{catmull_rom, p, Polyline, Rng, P};
+use crate::mano::{self, Hand};
 use crate::svgfont::{self, SvgFont};
 use serde::{Deserialize, Serialize};
 use hyphenation::{Hyphenator, Language, Load, Standard};
@@ -22,6 +25,12 @@ const CAP: f64 = 8.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FontStyle {
+    /// Vectorio Mano: cursiva clásica enlazada, con lazos.
+    ManoClasica,
+    /// Vectorio Mano: manuscrita moderna semienlazada, sin lazos.
+    ManoModerna,
+    /// Vectorio Mano: rotulador rápido, derecha y casi siempre suelta.
+    ManoRotulador,
     /// EMS Capitol: cursiva enlazada, redonda y legible.
     Capitol,
     /// EMS Allure: caligrafía inclinada y elegante.
@@ -47,7 +56,10 @@ pub enum FontStyle {
 }
 
 impl FontStyle {
-    pub const ALL: [FontStyle; 11] = [
+    pub const ALL: [FontStyle; 14] = [
+        FontStyle::ManoClasica,
+        FontStyle::ManoModerna,
+        FontStyle::ManoRotulador,
         FontStyle::Capitol,
         FontStyle::Allure,
         FontStyle::Society,
@@ -62,6 +74,9 @@ impl FontStyle {
     ];
     pub fn label(self) -> &'static str {
         match self {
+            FontStyle::ManoClasica => "Vectorio Mano · clásica",
+            FontStyle::ManoModerna => "Vectorio Mano · moderna",
+            FontStyle::ManoRotulador => "Vectorio Mano · rotulador",
             FontStyle::Capitol => "Capitol · cursiva unida",
             FontStyle::Allure => "Allure · caligrafía",
             FontStyle::Society => "Society · firma",
@@ -89,12 +104,26 @@ impl FontStyle {
             _ => return None,
         })
     }
+    /// Identificador de la mano de Vectorio (`mano::SOURCES`), si lo es.
+    pub fn mano_id(self) -> Option<&'static str> {
+        match self {
+            FontStyle::ManoClasica => Some("clasica"),
+            FontStyle::ManoModerna => Some("moderna"),
+            FontStyle::ManoRotulador => Some("rotulador"),
+            _ => None,
+        }
+    }
+    /// Tipografía de rejilla propia (sin inclinación de serie).
     pub fn is_builtin(self) -> bool {
-        self.svg_index().is_none()
+        matches!(self, FontStyle::Manuscrita | FontStyle::Cuidada | FontStyle::Tecnica)
+    }
+    /// Familia para agrupar el selector: 0 manos, 1 Hershey, 2 rejilla.
+    pub fn family(self) -> u8 {
+        if self.mano_id().is_some() { 0 } else if self.svg_index().is_some() { 1 } else { 2 }
     }
     /// La letra está pensada para enlazarse (tiene sentido «Unir letras»).
     pub fn joins(self) -> bool {
-        self.svg_index().map(|i| svgfont::FONTS[i].join > 0.0).unwrap_or(false)
+        self.mano_id().is_some() || self.svg_index().map(|i| svgfont::FONTS[i].join > 0.0).unwrap_or(false)
     }
     /// Admite variación de pulso (todas salvo las dos de Vectorio sin variación).
     pub fn has_jitter(self) -> bool {
@@ -447,10 +476,49 @@ fn render_stroke(s: &Stroke, smooth: bool) -> Polyline {
 enum Face {
     Builtin { smooth: bool, noise: bool },
     Svg { font: &'static SvgFont, join: f64 },
+    Mano(&'static Hand),
+}
+
+/// Las manos incluidas, cargadas una vez. Los signos que una mano no dibuja (@, #, %…) se
+/// toman de la letra de rejilla, a la altura de x de la mano, para no perder caracteres.
+fn mano_hand(id: &str) -> &'static Hand {
+    static HANDS: OnceLock<Vec<(&'static str, Hand)>> = OnceLock::new();
+    let hands = HANDS.get_or_init(|| {
+        mano::SOURCES
+            .iter()
+            .map(|(id, _)| {
+                let mut h = mano::builtin(id).expect("mano incluida");
+                let k = h.x / 5.0;
+                for c in (33u8..127).map(char::from).chain(['€', '<', '>']) {
+                    if h.glyphs.contains_key(&c) {
+                        continue;
+                    }
+                    let Some((w, defs)) = glyph(c) else { continue };
+                    let strokes = defs
+                        .iter()
+                        .map(|d| {
+                            let st = parse(d);
+                            let mut pts: Vec<(P, bool)> = st.pts.iter().map(|(q, corner)| (*q * k, *corner)).collect();
+                            if st.closed && !pts.is_empty() {
+                                pts.push(pts[0]);
+                            }
+                            mano::Stroke { pts, tail: None }
+                        })
+                        .collect();
+                    h.glyphs.insert(c, vec![mano::Glyph { adv: (w + 0.9) * k, strokes, ..Default::default() }]);
+                }
+                (*id, h)
+            })
+            .collect()
+    });
+    &hands.iter().find(|h| h.0 == id).expect("mano incluida").1
 }
 
 impl Face {
     fn of(style: FontStyle) -> Face {
+        if let Some(id) = style.mano_id() {
+            return Face::Mano(mano_hand(id));
+        }
         match style.svg_index() {
             Some(i) => Face::Svg { font: svgfont::font(i), join: svgfont::FONTS[i].join },
             None => Face::Builtin { smooth: style != FontStyle::Tecnica, noise: style == FontStyle::Manuscrita },
@@ -460,15 +528,32 @@ impl Face {
         match self {
             Face::Builtin { .. } => 5.0 / CAP,
             Face::Svg { font, .. } => font.xh,
+            Face::Mano(h) => h.x / h.cap,
+        }
+    }
+    /// Lo que la inclinación propia de la letra saca de su caja nominal, a la izquierda
+    /// (descendentes) y a la derecha (ascendentes), en alturas de mayúscula.
+    fn overhang(&self) -> (f64, f64) {
+        match self {
+            Face::Mano(h) => {
+                let t = h.slant_deg.to_radians().tan().max(0.0);
+                let top = h.cap.max(h.x + 7.0 * h.asc_k) / h.cap;
+                let bottom = 9.0 * h.desc_k / h.cap;
+                (bottom * t, top * t)
+            }
+            _ => (0.0, 0.0),
         }
     }
     fn join(&self) -> f64 {
         match self {
-            Face::Builtin { .. } => 0.0,
+            Face::Builtin { .. } | Face::Mano(_) => 0.0,
             Face::Svg { join, .. } => *join,
         }
     }
     fn adv(&self, c: char) -> f64 {
+        if let Face::Mano(h) = self {
+            return h.adv(c) / h.cap;
+        }
         if let Face::Svg { font, .. } = self {
             if let Some(g) = font.glyphs.get(&c) {
                 return g.adv;
@@ -480,6 +565,10 @@ impl Face {
         (char_strokes(c).0 + 0.9) / CAP
     }
     fn glyph(&self, c: char, rng: &mut Rng, jitter: f64) -> (f64, Vec<Polyline>) {
+        if let Face::Mano(h) = self {
+            // Las manos escriben palabras enteras en `layout`; aquí solo cuenta el avance.
+            return (h.adv(c) / h.cap, vec![]);
+        }
         if let Face::Svg { font, .. } = self {
             if let Some(g) = font.glyphs.get(&c) {
                 return (g.adv, g.strokes.clone());
@@ -490,7 +579,7 @@ impl Face {
         }
         let (smooth, noise) = match self {
             Face::Builtin { smooth, noise } => (*smooth, *noise),
-            Face::Svg { .. } => (true, false),
+            Face::Svg { .. } | Face::Mano(_) => (true, false),
         };
         let (w, mut strokes) = char_strokes(c);
         if noise && jitter > 0.0 {
@@ -599,7 +688,8 @@ pub fn compose(spec: &TextSpec) -> TextFlow {
     let face = Face::of(spec.style);
     let cap = spec.size_mm.max(0.5);
     let padding = spec.padding();
-    let width = if spec.wrap_mm > 0.0 { (spec.wrap_mm - padding * 2.0).max(0.5) } else { f64::INFINITY };
+    let (left, right) = face.overhang();
+    let width = if spec.wrap_mm > 0.0 { (spec.wrap_mm - padding * 2.0 - (left + right) * cap).max(0.5) } else { f64::INFINITY };
     let height = if spec.frame_height_mm > 0.0 { (spec.frame_height_mm - padding * 2.0).max(0.5) } else { f64::INFINITY };
     let mut page = 0;
     let mut y = 0.0;
@@ -760,7 +850,8 @@ pub fn layout(spec: &TextSpec) -> Vec<Polyline> {
     let flow = compose(spec);
     let page = spec.page.min(flow.page_count - 1);
     let padding = spec.padding();
-    let max_w = if spec.wrap_mm > 0.0 { spec.wrap_mm - padding * 2.0 }
+    let (left, right) = face.overhang();
+    let max_w = if spec.wrap_mm > 0.0 { spec.wrap_mm - padding * 2.0 - (left + right) * cap }
         else { flow.lines.iter().map(|line| line.width_mm + line.indent_mm).fold(0.0f64, f64::max) } / cap;
     let mut rng = Rng::new(spec.seed.wrapping_add(page as u64 * 1_000_003));
     let mut out = Vec::new();
@@ -768,13 +859,39 @@ pub fn layout(spec: &TextSpec) -> Vec<Polyline> {
     for line in flow.lines.iter().filter(|line| line.page == page) {
         let available = max_w - line.indent_mm / cap;
         let width = line.width_mm / cap;
-        let mut x = (padding + line.indent_mm) / cap + match spec.align {
+        let mut x = (padding + line.indent_mm) / cap + left + match spec.align {
             Align::Left | Align::Justify => 0.0,
             Align::Center => (available - width) / 2.0,
             Align::Right => available - width,
         };
         let spaces = line.text.chars().filter(|c| *c == ' ').count();
         let extra_space = if line.justify && spaces > 0 { ((available - width) / spaces as f64).max(0.0) } else { 0.0 };
+        if let Face::Mano(h) = &face {
+            // La mano escribe la línea entera (enlaces, variantes, trazos diferidos) en su
+            // rejilla; aquí solo se coloca, se inclina y se pasa a milímetros.
+            let k = h.cap;
+            let o = mano::LineOpts {
+                pulse: jitter * 1.5,
+                join: if spec.connect { None } else { Some(0.0) },
+                extra_space: extra_space * k,
+                tracking: spec.letter_spacing * k,
+                free: spec.wrap_mm <= 0.0,
+            };
+            for l in h.line(&line.text, &mut rng, &o) {
+                if l.len() < 2 {
+                    continue;
+                }
+                out.push(
+                    l.into_iter()
+                        .map(|q| {
+                            let (gx, gy) = (x + q.x / k, q.y / k);
+                            p((gx + gy * shear) * cap, line.top_mm + (1.0 - gy) * cap)
+                        })
+                        .collect(),
+                );
+            }
+            continue;
+        }
         let wave_phase = rng.f() * std::f64::consts::TAU;
         let wave_len = 6.0 + rng.f() * 3.0;
         let mut row: Vec<Polyline> = Vec::new();
@@ -972,11 +1089,40 @@ mod tests {
 
     #[test]
     fn cursive_joins_letters_of_a_word() {
-        for style in [FontStyle::Capitol, FontStyle::Society, FontStyle::HersheyScript, FontStyle::Allure] {
+        for style in [FontStyle::Capitol, FontStyle::Society, FontStyle::HersheyScript, FontStyle::Allure, FontStyle::ManoClasica, FontStyle::ManoModerna] {
             let base = TextSpec { text: "nunca minimum".into(), style, jitter: 0.0, ..Default::default() };
             let joined = layout(&base).len();
             let loose = layout(&TextSpec { connect: false, ..base }).len();
             assert!(joined * 10 <= loose * 7, "{style:?}: unidas {joined}, sueltas {loose}");
+        }
+    }
+
+    #[test]
+    fn hands_fill_justified_frames_and_keep_every_letter() {
+        let text = "Querida Ana: te escribo desde la mesa de la cocina, con el café ya frío y la ventana abierta. ".repeat(3);
+        for style in [FontStyle::ManoClasica, FontStyle::ManoModerna, FontStyle::ManoRotulador] {
+            let spec = TextSpec { text: text.clone(), style, align: Align::Justify, slant_deg: 0.0, jitter: 0.6,
+                wrap_mm: 80.0, frame_height_mm: 200.0, size_mm: 5.0, ..Default::default() };
+            let strokes = layout(&spec);
+            assert!(!strokes.is_empty(), "{style:?}");
+            let flow = compose(&spec);
+            assert!(flow.lines.len() > 2, "{style:?}");
+            // Las líneas justificadas llegan al borde derecho de la caja.
+            let right = strokes.iter().flatten().map(|q| q.x).fold(0.0f64, f64::max);
+            assert!(right > spec.wrap_mm - 4.0 && right <= spec.wrap_mm + 1e-6, "{style:?}: {right}");
+            // Los signos que la mano no dibuja salen de la letra de rejilla.
+            let sym = layout(&TextSpec { text: "@#%".into(), style, ..Default::default() });
+            assert!(sym.len() >= 3, "{style:?}");
+        }
+    }
+
+    #[test]
+    fn hand_capitals_match_the_requested_size() {
+        for style in [FontStyle::ManoClasica, FontStyle::ManoModerna, FontStyle::ManoRotulador] {
+            let spec = TextSpec { text: "H".into(), style, jitter: 0.0, size_mm: 20.0, ..Default::default() };
+            let ys: Vec<f64> = layout(&spec).iter().flatten().map(|q| q.y).collect();
+            let h = ys.iter().cloned().fold(f64::MIN, f64::max) - ys.iter().cloned().fold(f64::MAX, f64::min);
+            assert!((h - 20.0).abs() < 2.5, "{style:?}: altura {h}");
         }
     }
 
@@ -990,7 +1136,7 @@ mod tests {
 
     #[test]
     fn handwriting_is_deterministic_per_seed() {
-        for style in [FontStyle::Manuscrita, FontStyle::Capitol] {
+        for style in [FontStyle::Manuscrita, FontStyle::Capitol, FontStyle::ManoClasica] {
             let s = TextSpec { style, ..Default::default() };
             assert_eq!(layout(&s), layout(&s));
             assert_ne!(layout(&s), layout(&TextSpec { seed: 2, ..s.clone() }));

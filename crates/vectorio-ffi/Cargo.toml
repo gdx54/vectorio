@@ -1,0 +1,28 @@
+[package]
+name = "vectorio-ffi"
+description = "UniFFI bridge for Vectorio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[features]
+bindgen = ["uniffi/cli"]
+
+[[bin]]
+name = "vectorio-bindgen"
+path = "src/bin/bindgen.rs"
+required-features = ["bindgen"]
+
+[dependencies]
+image = { version = "0.25", default-features = false }
+uniffi = "0.29"
+serde = "1"
+serde_json = "1"
+vectorio-core = { path = "../vectorio-core" }
+vectorio-engine = { path = "../vectorio-engine" }
+
+[dev-dependencies]
+tempfile = "3"

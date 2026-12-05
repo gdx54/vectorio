@@ -1,0 +1,25 @@
+# Vectorio · Mano — propuesta C: rotulador rápido
+#
+# Hereda las letras de la moderna y las escribe derechas, anchas y casi siempre sueltas,
+# con ascendentes cortos, como un rotulador de punta redonda. Solo se redefinen las letras
+# que en letra de molde cambian de forma.
+
+fuente Rotulador
+base moderna
+medidas x=10 mayus=14 asc=0.72 desc=0.8 ancho=1.1
+estilo inclinacion=0 enlace=0.22 enlace_alto=0.12 colas=no entrada=0 entrada_alta=no pulso=1.25 espacio=6 interletra=0.6
+
+letra e ancho=7.5 entrada=suave salida=baja
+  trazo 1.0,5.2 6.0,5.4 6.0,7.4 4.6,9.8 2.6,9.8 1.0,7.8 0.6,4.6 1.2,1.6 3.0,0.0 5.0,0.2 ] 6.2,1.2 6.8,2.2
+
+letra k ancho=7.5 entrada=pico salida=baja
+  trazo 1.4,17 1.3,0
+  trazo 5.8,10 !1.6,4.4 6.0,0.0 ] 7.0,0.6 7.6,2.0
+
+letra y ancho=7.5 entrada=pico salida=no
+  trazo 0.6,10 3.6,2.6
+  trazo 6.4,10 3.2,0 1.8,-4 0.6,-6.6
+
+letra t ancho=6 entrada=pico salida=baja
+  trazo 2.4,15 2.2,1.2 2.8,0.1 3.8,0.0 ] 4.8,0.8 5.4,2.2
+  luego 0.2,10.0 5.0,10.0
