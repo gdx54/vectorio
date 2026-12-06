@@ -34,9 +34,8 @@ struct ScenesSidebar: View {
                             }
                             Button { drafts.selectScene(scene.id) } label: {
                                 HStack(spacing: 9) {
-                                    SceneThumbnail(buffer: drafts.thumbnails[scene.id])
+                                    VectorThumbnailView(buffer: drafts.thumbnails[scene.id])
                                         .frame(width: 60, height: 42)
-                                        .clipShape(.rect(cornerRadius: 4))
                                         .accessibilityHidden(true)
                                     Text(sceneName(scene.name))
                                         .font(.callout)
@@ -58,35 +57,6 @@ struct ScenesSidebar: View {
             }
         }
         .accessibilityLabel(L("Catálogo de escenas"))
-    }
-}
-
-struct SceneThumbnail: View {
-    let buffer: CanvasBuffer?
-
-    var body: some View {
-        Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white))
-            guard let buffer else { return }
-            let scale = min(size.width / CGFloat(buffer.paper.x), size.height / CGFloat(buffer.paper.y))
-            let stride = max(1, buffer.segmentCount / 3_000)
-            let paths = buffer.data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
-                var paths: [UInt32: Path] = [:]
-                func component(_ offset: Int) -> CGFloat {
-                    CGFloat(Float(bitPattern: UInt32(littleEndian: bytes.loadUnaligned(fromByteOffset: offset, as: UInt32.self)))) * scale
-                }
-                for index in Swift.stride(from: 0, to: buffer.segmentCount, by: stride) {
-                    let offset = CanvasBuffer.headerSize + index * CanvasBuffer.segmentStride
-                    let rgba = UInt32(littleEndian: bytes.loadUnaligned(fromByteOffset: offset + 20, as: UInt32.self))
-                    paths[rgba, default: Path()].move(to: CGPoint(x: component(offset), y: component(offset + 4)))
-                    paths[rgba, default: Path()].addLine(to: CGPoint(x: component(offset + 8), y: component(offset + 12)))
-                }
-                return paths
-            }
-            for (rgba, path) in paths {
-                context.stroke(path, with: .color(workshopInkColor(rgba)), lineWidth: 0.45)
-            }
-        }
     }
 }
 
@@ -219,58 +189,5 @@ private struct SceneSeedField: View {
         let value = UInt64(text) ?? seed
         text = String(value)
         if value != seed { change(value) }
-    }
-}
-
-struct WorkshopSlider: View {
-    let title: String
-    let value: Double
-    let range: ClosedRange<Double>
-    let step: Double
-    var suffix = ""
-    let change: (Double) -> Void
-
-    var body: some View {
-        VStack(spacing: 2) {
-            LabeledContent {
-                Text(value.formatted(.number.locale(AppLocalization.locale).precision(.fractionLength(0...2))) + suffix)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            } label: { Text(title) }
-            slider
-                .labelsHidden()
-                .accessibilityLabel(title)
-        }
-    }
-
-    private var increment: Double { max(step, 0.001) }
-
-    private var selection: Binding<Double> {
-        Binding(get: { min(max(value, range.lowerBound), range.upperBound) }, set: { change($0) })
-    }
-
-    @ViewBuilder private var slider: some View {
-        if (range.upperBound - range.lowerBound) / increment <= 24 {
-            Slider(value: selection, in: range, step: increment) { Text(title) }
-        } else {
-            // SwiftUI crea una marca por paso. En controles como Facetas esto
-            // bloquearía el layout de AppKit con miles de marcas invisibles.
-            Slider(value: Binding(get: { selection.wrappedValue }, set: { snap($0) }), in: range) {
-                Text(title)
-            }
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: snap(value + increment)
-                case .decrement: snap(value - increment)
-                @unknown default: break
-                }
-            }
-        }
-    }
-
-    private func snap(_ newValue: Double) {
-        let lower = range.lowerBound
-        let stepped = lower + ((newValue - lower) / increment).rounded() * increment
-        change(min(max(stepped, lower), range.upperBound))
     }
 }

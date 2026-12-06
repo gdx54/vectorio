@@ -13,7 +13,8 @@ struct OutputViewport: View {
         let routing = output.mode == .route
         let buffer: CanvasBuffer? = routing ? plan?.route : (model.canvas ?? plan?.route)
         let spaceAction: (() -> Void)? = routing ? { output.togglePlayback() } : nil
-        return MetalCanvasView(buffer: buffer, camera: model.camera, paperColor: model.tint.rgba,
+        return MetalCanvasView(buffer: buffer, camera: model.camera,
+                               paperColor: routing ? model.tint.rgba : 0xffffffff,
                                interaction: nil, output: material, onSpace: spaceAction,
                                onDrop: { model.receive($0) }, onFailure: { model.showMetalFailure() })
     }
@@ -31,9 +32,14 @@ struct OutputViewport: View {
                 .padding(12)
                 .background(.regularMaterial, in: .rect(cornerRadius: 10))
         } else if !output.computing && model.document?.canExport != true {
-            Button(L("Ir a Diseño"), systemImage: "pencil.and.outline") { model.workspace = .design }
-                .buttonStyle(.bordered)
-                .help(L("Añade trazos al lienzo para preparar la salida."))
+            EmptyCanvasState(
+                symbol: "paperplane",
+                title: L("Nada que trazar todavía"),
+                subtitle: L("Añade trazos al lienzo para preparar la salida."),
+                tint: output.mode == .route ? model.tint : .white
+            ) {
+                Button(L("Ir a Diseño"), systemImage: "pencil.and.outline") { model.workspace = .design }
+            }
         }
     }
 

@@ -9,23 +9,38 @@ struct VolumeSidebar: View {
 
     var body: some View {
         Form {
-            Section(L("Escena")) {
+            Section(L("Estilo")) {
                 if let controls = volume.controls {
-                    Button { showStyles.toggle() } label: {
-                        LabeledContent(L("Estilo")) {
-                            HStack(spacing: 5) {
-                                Text(controls.styleName.isEmpty ? L("Personalizado") : L(controls.styleName))
-                                Image(systemName: "chevron.up.chevron.down").font(.caption2)
-                                    .accessibilityHidden(true)
+                    StyleSelectorRow(
+                        title: L("Estilo"),
+                        value: controls.styleName.isEmpty ? L("Personalizado") : L(controls.styleName),
+                        isPresented: $showStyles
+                    ) {
+                        StyleCatalogPopover(
+                            searchPrompt: L("Buscar estilos"),
+                            entries: controls.styles.map { style in
+                                StyleCatalogEntry(
+                                    id: String(style.id),
+                                    title: style.saved ? style.name : L(style.name),
+                                    category: L(style.category),
+                                    subtitle: nil,
+                                    selected: controls.styleName == style.name,
+                                    deletable: style.saved
+                                )
+                            },
+                            thumbnail: { id in
+                                guard let idx = Int(id), volume.thumbnails.indices.contains(idx) else { return nil }
+                                return volume.thumbnails[idx]
+                            },
+                            onAppearEntry: { _ in await volume.loadThumbnails() },
+                            onSelect: { id in
+                                if let idx = UInt32(id) { volume.edit(.style(style: idx)) }
+                                showStyles = false
+                            },
+                            onDelete: { id in
+                                if let idx = UInt32(id) { volume.edit(.deleteStyle(style: idx)) }
                             }
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .popover(isPresented: $showStyles, arrowEdge: .trailing) {
-                        VolumeStylePicker(volume: volume, choose: { id in
-                            volume.edit(.style(style: id))
-                            showStyles = false
-                        })
+                        )
                     }
                     Button(L("Guardar estilo…"), systemImage: "bookmark") {
                         styleName = ""
@@ -34,20 +49,32 @@ struct VolumeSidebar: View {
                     .popover(isPresented: $savingStyle, arrowEdge: .trailing) {
                         HStack(spacing: 10) {
                             TextField(L("Nombre del estilo"), text: $styleName).onSubmit(saveStyle)
-                            Button(L("Guardar"), action: saveStyle).disabled(styleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            Button(L("Guardar"), action: saveStyle)
+                                .disabled(styleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
                         .padding(14)
                         .frame(width: 290)
                     }
                 }
+            }
+
+            Section(L("Modelo")) {
                 Button(L("Importar OBJ / STL…"), systemImage: "square.and.arrow.down") { model.openVolumePanel() }
                     .disabled(!model.canAct)
-                Menu {
-                    ForEach(VolumePrimitive.catalog, id: \.self) { primitive in
-                        Button(primitive.label) { volume.open(.primitive(primitive: primitive)) }
+                Picker(L("Figura"), selection: Binding(
+                    get: { volume.controls?.primitive.map { "prim:\($0)" } ?? "file" },
+                    set: { tag in
+                        if let primitive = VolumePrimitive.catalog.first(where: { "prim:\($0)" == tag }) {
+                            volume.open(.primitive(primitive: primitive))
+                        }
                     }
-                } label: {
-                    LabeledContent(L("Modelo"), value: volume.controls.map { $0.primitive?.label ?? $0.name } ?? L("Elegir…"))
+                )) {
+                    if let controls = volume.controls, controls.primitive == nil {
+                        Text(controls.name).tag("file")
+                    }
+                    ForEach(VolumePrimitive.catalog, id: \.self) { primitive in
+                        Text(primitive.label).tag("prim:\(primitive)")
+                    }
                 }
                 if let controls = volume.controls, let settings = volume.settings {
                     Picker(L("Calidad"), selection: binding(\.quality, settings)) {
@@ -56,8 +83,21 @@ struct VolumeSidebar: View {
                         Text(L("Malla original")).tag(VolumeQuality.original)
                     }
                     meshReport(controls.report)
+                    DisclosureGroup(L("Ajustes del modelo")) {
+                        slider(L("Ancho"), \.modelScaleX, settings, 0.05...10, 0.05, logarithmic: true)
+                        slider(L("Fondo"), \.modelScaleY, settings, 0.05...10, 0.05, logarithmic: true)
+                        slider(L("Alto"), \.modelScaleZ, settings, 0.05...10, 0.05, logarithmic: true)
+                        slider(L("Rotación X"), \.modelRotX, settings, -180...180, 1, "°")
+                        slider(L("Rotación Y"), \.modelRotY, settings, -180...180, 1, "°")
+                        slider(L("Rotación Z"), \.modelRotZ, settings, -180...180, 1, "°")
+                        slider(L("Simplificar"), \.simplifyMm, settings, 0...1, 0.01, " mm")
+                        VolumeSeedRow(seed: settings.seed) { next in
+                            volume.change { $0.seed = next }
+                        }
+                    }
                 }
             }
+
             if let settings = volume.settings {
                 camera(settings)
                 Section(L("Luz")) {
@@ -96,12 +136,14 @@ struct VolumeSidebar: View {
 
     private func camera(_ settings: VolumeSettings) -> some View {
         Section(L("Cámara")) {
-            Menu(L("Orientación")) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
                 preset("Superior", yaw: 0, elev: 89.99)
                 preset("Frontal", yaw: -90, elev: 0.01)
                 preset("Lateral", yaw: 0, elev: 0.01)
                 preset("Isométrica", yaw: 45, elev: 35.26438968)
             }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(volume.locked || settings.sheet == .orthographic)
             Toggle(L("Bloquear cámara"), isOn: Binding(get: { volume.locked }, set: { volume.locked = $0 }))
             Toggle(L("Mostrar ejes"), isOn: Binding(get: { volume.showAxes }, set: { volume.showAxes = $0 }))
@@ -122,16 +164,19 @@ struct VolumeSidebar: View {
     }
 
     private func preset(_ title: String, yaw: Double, elev: Double) -> some View {
-        Button(L(title)) { volume.change { $0.yaw = yaw; $0.elevation = elev } }
+        Button {
+            volume.change { $0.yaw = yaw; $0.elevation = elev }
+        } label: {
+            Text(L(title)).frame(maxWidth: .infinity)
+        }
     }
 
     private func paper(_ settings: VolumeSettings) -> some View {
         Section(L("Papel")) {
             DisclosureGroup(L("Composición del papel")) {
-                Menu(L(settings.paper.name)) {
-                    ForEach(volume.papers, id: \.name) { paper in
-                        Button(L(paper.name)) { volume.change { $0.paper = paper } }
-                    }
+                PaperPresetPicker(currentName: settings.paper.name,
+                                  presets: volume.papers.isEmpty ? PaperPresetPicker.standardPresets : volume.papers) { paper in
+                    volume.change { $0.paper = paper }
                 }
                 let margin = min(60, min(settings.paper.width, settings.paper.height) * 0.4)
                 slider(L("Margen"), \.paper.margin, settings, 0...margin, 0.5, " mm")
@@ -164,8 +209,10 @@ struct VolumeSidebar: View {
     }
 
     private func slider(_ label: String, _ path: WritableKeyPath<VolumeSettings, Double>, _ settings: VolumeSettings,
-                        _ range: ClosedRange<Double>, _ step: Double, _ suffix: String = "") -> some View {
-        WorkshopSlider(title: label, value: settings[keyPath: path], range: range, step: step, suffix: suffix) { value in
+                        _ range: ClosedRange<Double>, _ step: Double, _ suffix: String = "",
+                        logarithmic: Bool = false) -> some View {
+        WorkshopSlider(title: label, value: settings[keyPath: path], range: range, step: step,
+                       suffix: suffix, logarithmic: logarithmic) { value in
             volume.change { $0[keyPath: path] = value }
         }
     }
@@ -176,53 +223,27 @@ struct VolumeSidebar: View {
     }
 }
 
-private struct VolumeStylePicker: View {
-    let volume: VolumeModel
-    let choose: (UInt32) -> Void
-    @State private var query = ""
+private struct VolumeSeedRow: View {
+    let seed: UInt64
+    let change: (UInt64) -> Void
+    @State private var text = ""
+    @FocusState private var focused: Bool
 
     var body: some View {
-        let styles = (volume.controls?.styles ?? []).filter {
-            query.isEmpty || L($0.name).localizedStandardContains(query) || L($0.category).localizedStandardContains(query)
-        }
-        VStack(spacing: 8) {
-            TextField(L("Buscar estilos"), text: $query).textFieldStyle(.roundedBorder)
-            if styles.isEmpty {
-                ContentUnavailableView.search(text: query)
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 5) {
-                        ForEach(Array(styles.enumerated()), id: \.element.id) { index, style in
-                            if index == 0 || styles[index - 1].category != style.category {
-                                Text(L(style.category)).font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.secondary).padding(.top, 6)
-                            }
-                            Button { choose(style.id) } label: {
-                                HStack(spacing: 10) {
-                                    let i = Int(style.id)
-                                    SceneThumbnail(buffer: volume.thumbnails.indices.contains(i) ? volume.thumbnails[i] : nil)
-                                        .frame(width: 60, height: 42).clipShape(.rect(cornerRadius: 4))
-                                        .accessibilityHidden(true)
-                                    Text(style.saved ? style.name : L(style.name))
-                                    Spacer()
-                                    if volume.controls?.styleName == style.name { Image(systemName: "checkmark") }
-                                }
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                if style.saved {
-                                    Button(L("Eliminar estilo"), role: .destructive) { volume.edit(.deleteStyle(style: style.id)) }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .padding(12)
-        .frame(width: 320, height: 435)
-        .task(id: volume.controls?.styles.count) { await volume.loadThumbnails() }
+        TextField(L("Semilla"), text: $text)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .focused($focused)
+            .onAppear { text = String(seed) }
+            .onChange(of: seed) { _, value in text = String(value) }
+            .onSubmit(commit)
+            .onChange(of: focused) { _, focused in if !focused { commit() } }
+    }
+
+    private func commit() {
+        let value = UInt64(text) ?? seed
+        text = String(value)
+        if value != seed { change(value) }
     }
 }
 

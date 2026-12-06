@@ -1055,6 +1055,23 @@
         }
       }
     },
+    "Abrir figura de prueba": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open sample shape"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir figura de prueba"
+          }
+        }
+      }
+    },
     "Abrir foto…": {
       "extractionState": "manual",
       "localizations": {
@@ -1255,6 +1272,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Acciones"
+          }
+        }
+      }
+    },
+    "Acciones de escena": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scene actions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acciones de escena"
+          }
+        }
+      }
+    },
+    "Acciones de la pasada": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass actions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acciones de la pasada"
           }
         }
       }
@@ -1731,6 +1782,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes de la tinta"
+          }
+        }
+      }
+    },
+    "Ajustes de trama": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de trama"
+          }
+        }
+      }
+    },
+    "Ajustes del modelo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes del modelo"
           }
         }
       }
@@ -5356,6 +5441,40 @@
         }
       }
     },
+    "Centro esquirla X": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shard center X"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centro esquirla X"
+          }
+        }
+      }
+    },
+    "Centro esquirla Y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shard center Y"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centro esquirla Y"
+          }
+        }
+      }
+    },
     "Cerrar": {
       "extractionState": "manual",
       "localizations": {
@@ -6542,6 +6661,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Convertir foto…"
+          }
+        }
+      }
+    },
+    "Convierte un modelo 3D en trazos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn a 3D model into strokes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convierte un modelo 3D en trazos"
           }
         }
       }
@@ -8059,6 +8195,23 @@
         }
       }
     },
+    "Desplazamiento del eco": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echo offset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazamiento del eco"
+          }
+        }
+      }
+    },
     "Desplazamiento del eco (mm)": {
       "extractionState": "manual",
       "localizations": {
@@ -8089,6 +8242,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desplazar el lienzo en Salida"
+          }
+        }
+      }
+    },
+    "Desplazar estratos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shift strata"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazar estratos"
           }
         }
       }
@@ -8514,6 +8684,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dimétrica"
+          }
+        }
+      }
+    },
+    "Dirección": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección"
+          }
+        }
+      }
+    },
+    "Dirección X": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction X"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección X"
+          }
+        }
+      }
+    },
+    "Dirección Y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction Y"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección Y"
+          }
+        }
+      }
+    },
+    "Dirección Z": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction Z"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección Z"
           }
         }
       }
@@ -9398,6 +9636,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Efectos de trazo"
+          }
+        }
+      }
+    },
+    "Eje de corte": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut axis"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eje de corte"
           }
         }
       }
@@ -11867,6 +12122,23 @@
         }
       }
     },
+    "Exportar aquí": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar aquí"
+          }
+        }
+      }
+    },
     "Exportar el dibujo": {
       "extractionState": "manual",
       "localizations": {
@@ -11948,6 +12220,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportar salida"
+          }
+        }
+      }
+    },
+    "Exportar un SVG por rotulador (modelo 3D)…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export one SVG per pen (3D model)…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar un SVG por rotulador (modelo 3D)…"
           }
         }
       }
@@ -12203,6 +12492,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fiesta"
+          }
+        }
+      }
+    },
+    "Figura": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shape"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Figura"
           }
         }
       }
@@ -13040,6 +13346,23 @@
         }
       }
     },
+    "Giro entre vistas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angle between views"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giro entre vistas"
+          }
+        }
+      }
+    },
     "Giro entre vistas (grados)": {
       "extractionState": "manual",
       "localizations": {
@@ -13550,6 +13873,23 @@
         }
       }
     },
+    "Guion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guion"
+          }
+        }
+      }
+    },
     "Guion (mm)": {
       "extractionState": "manual",
       "localizations": {
@@ -13648,6 +13988,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hacia la derecha, los medios tonos llevan más tinta; hacia la izquierda, menos (más contraste)."
+          }
+        }
+      }
+    },
+    "Halo al ocultarse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Occlusion halo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halo al ocultarse"
           }
         }
       }
@@ -14141,6 +14498,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Iglesia"
+          }
+        }
+      }
+    },
+    "Imagen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagen"
           }
         }
       }
@@ -15828,6 +16202,23 @@
         }
       }
     },
+    "Longitud de aguja": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needle length"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longitud de aguja"
+          }
+        }
+      }
+    },
     "Longitud de aguja (mm)": {
       "extractionState": "manual",
       "localizations": {
@@ -15862,6 +16253,23 @@
         }
       }
     },
+    "Longitud de hachura": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hatch length"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longitud de hachura"
+          }
+        }
+      }
+    },
     "Longitud de hachura (mm)": {
       "extractionState": "manual",
       "localizations": {
@@ -15875,6 +16283,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Longitud de hachura (mm)"
+          }
+        }
+      }
+    },
+    "Longitud de trazos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stroke length"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longitud de trazos"
           }
         }
       }
@@ -17460,6 +17885,23 @@
         }
       }
     },
+    "Mostrar estilo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show style"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar estilo"
+          }
+        }
+      }
+    },
     "Mostrar ideas para empezar en el panel de documento": {
       "extractionState": "manual",
       "localizations": {
@@ -18038,6 +18480,23 @@
         }
       }
     },
+    "Mínimo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimum"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mínimo"
+          }
+        }
+      }
+    },
     "Mínimo / máximo": {
       "extractionState": "manual",
       "localizations": {
@@ -18068,6 +18527,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "N · nuevos parámetros y semilla"
+          }
+        }
+      }
+    },
+    "Nada que trazar todavía": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to plot yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada que trazar todavía"
           }
         }
       }
@@ -18786,6 +19262,23 @@
         }
       }
     },
+    "No se pudo exportar el modelo 3D por rotulador.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not export the 3D model per pen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo exportar el modelo 3D por rotulador."
+          }
+        }
+      }
+    },
     "No se pudo exportar la salida.": {
       "extractionState": "manual",
       "localizations": {
@@ -19479,6 +19972,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocultar capa"
+          }
+        }
+      }
+    },
+    "Ocultar estilo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide style"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar estilo"
           }
         }
       }
@@ -20877,6 +21387,23 @@
         }
       }
     },
+    "Patrón": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pattern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrón"
+          }
+        }
+      }
+    },
     "Pausa": {
       "extractionState": "manual",
       "localizations": {
@@ -21200,6 +21727,40 @@
         }
       }
     },
+    "Peso de medida 1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure 1 weight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso de medida 1"
+          }
+        }
+      }
+    },
+    "Peso de medida 2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure 2 weight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso de medida 2"
+          }
+        }
+      }
+    },
     "Pesquero": {
       "extractionState": "manual",
       "localizations": {
@@ -21213,6 +21774,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pesquero"
+          }
+        }
+      }
+    },
+    "Pestañas de pegado": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glue tabs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pestañas de pegado"
           }
         }
       }
@@ -21366,6 +21944,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plano cercano"
+          }
+        }
+      }
+    },
+    "Plano de corte": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Section plane"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plano de corte"
           }
         }
       }
@@ -22764,6 +23359,23 @@
         }
       }
     },
+    "Quitar estilo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove style"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar estilo"
+          }
+        }
+      }
+    },
     "Quitar tinta": {
       "extractionState": "manual",
       "localizations": {
@@ -23614,6 +24226,23 @@
         }
       }
     },
+    "Relieve del perfil": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile relief"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relieve del perfil"
+          }
+        }
+      }
+    },
     "Relieve del perfil (mm)": {
       "extractionState": "manual",
       "localizations": {
@@ -23678,6 +24307,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Relleno"
+          }
+        }
+      }
+    },
+    "Relleno de las formas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shape fill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relleno de las formas"
           }
         }
       }
@@ -24171,6 +24817,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rotación (°)"
+          }
+        }
+      }
+    },
+    "Rotación X": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotation X"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotación X"
+          }
+        }
+      }
+    },
+    "Rotación Y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotation Y"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotación Y"
+          }
+        }
+      }
+    },
+    "Rotación Z": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotation Z"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotación Z"
           }
         }
       }
@@ -25025,6 +25722,23 @@
         }
       }
     },
+    "Segunda medida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second measure"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segunda medida"
+          }
+        }
+      }
+    },
     "Selecciona una pasada para editarla.": {
       "extractionState": "manual",
       "localizations": {
@@ -25399,6 +26113,23 @@
         }
       }
     },
+    "Separación de cámaras": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera separation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separación de cámaras"
+          }
+        }
+      }
+    },
     "Separación de cámaras (grados)": {
       "extractionState": "manual",
       "localizations": {
@@ -25446,6 +26177,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Separación de trama (mm)"
+          }
+        }
+      }
+    },
+    "Separación de trazos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stroke spacing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separación de trazos"
           }
         }
       }
@@ -26436,6 +27184,23 @@
         }
       }
     },
+    "Suavidad del temblor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jitter smoothness"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suavidad del temblor"
+          }
+        }
+      }
+    },
     "Suavidad del temblor (mm)": {
       "extractionState": "manual",
       "localizations": {
@@ -26687,6 +27452,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suelta los motores y cierra la conexión USB. Si el carro quedó a medio dibujo, antes vuelve al origen."
+          }
+        }
+      }
+    },
+    "Suelta un archivo OBJ o STL, o prueba con una figura geométrica.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop an OBJ or STL file, or try a geometric shape."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suelta un archivo OBJ o STL, o prueba con una figura geométrica."
+          }
+        }
+      }
+    },
+    "Suelta una imagen sobre el lienzo o ábrela para probar los estilos con miniaturas en vivo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop an image onto the canvas or open one to preview styles with live thumbnails."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suelta una imagen sobre el lienzo o ábrela para probar los estilos con miniaturas en vivo."
           }
         }
       }
@@ -27048,6 +27847,23 @@
         }
       }
     },
+    "Tamaño del hueco": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gap size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño del hueco"
+          }
+        }
+      }
+    },
     "Tamaño del hueco (mm)": {
       "extractionState": "manual",
       "localizations": {
@@ -27197,6 +28013,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temblor"
+          }
+        }
+      }
+    },
+    "Temblor de mano": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand jitter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temblor de mano"
           }
         }
       }
@@ -27779,6 +28612,23 @@
         }
       }
     },
+    "Tipo de trama": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hatch mode"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo de trama"
+          }
+        }
+      }
+    },
     "Tipografía y caja": {
       "extractionState": "manual",
       "localizations": {
@@ -28285,6 +29135,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trama de forma"
+          }
+        }
+      }
+    },
+    "Trama inicial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Initial screen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trama inicial"
           }
         }
       }
@@ -28863,6 +29730,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Umbral"
+          }
+        }
+      }
+    },
+    "Umbral automático": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto threshold"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbral automático"
           }
         }
       }
@@ -29530,6 +30414,23 @@
         }
       }
     },
+    "Valor de umbral": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Threshold value"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valor de umbral"
+          }
+        }
+      }
+    },
     "Valores altos encuentran también los bordes suaves.": {
       "extractionState": "manual",
       "localizations": {
@@ -30176,6 +31077,23 @@
         }
       }
     },
+    "Vibración": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibration"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibración"
+          }
+        }
+      }
+    },
     "Vida en la calle": {
       "extractionState": "manual",
       "localizations": {
@@ -30669,6 +31587,40 @@
         }
       }
     },
+    "X": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X"
+          }
+        }
+      }
+    },
+    "Y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y"
+          }
+        }
+      }
+    },
     "Ya existe una paleta con ese nombre. Elige otro.": {
       "extractionState": "manual",
       "localizations": {
@@ -30699,6 +31651,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ya son todas las líneas de su objeto: selecciónalo con Seleccionar (V)"
+          }
+        }
+      }
+    },
+    "Z": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z"
           }
         }
       }
@@ -30839,6 +31808,23 @@
         }
       }
     },
+    "en la mezcla": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the mix"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en la mezcla"
+          }
+        }
+      }
+    },
     "estimados": {
       "extractionState": "manual",
       "localizations": {
@@ -30869,6 +31855,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "fría %{n}"
+          }
+        }
+      }
+    },
+    "fuera de la mezcla": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "out of the mix"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fuera de la mezcla"
           }
         }
       }
@@ -30971,6 +31974,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "neutra"
+          }
+        }
+      }
+    },
+    "nuevo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "new"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuevo"
           }
         }
       }
@@ -31498,6 +32518,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ángulo del sol"
+          }
+        }
+      }
+    },
+    "Ángulo mínimo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimum angle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ángulo mínimo"
           }
         }
       }

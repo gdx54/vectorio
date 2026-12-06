@@ -51,8 +51,15 @@ struct VolumeViewport: View {
         .ignoresSafeArea(edges: .top)
         .overlay {
             if volume.mesh == nil && !volume.loading {
-                Button(L("Importar OBJ / STL…"), systemImage: "cube") { model.openVolumePanel() }
-                    .buttonStyle(.bordered)
+                EmptyCanvasState(
+                    symbol: "cube",
+                    title: L("Convierte un modelo 3D en trazos"),
+                    subtitle: L("Suelta un archivo OBJ o STL, o prueba con una figura geométrica."),
+                    tint: model.tint
+                ) {
+                    Button(L("Importar OBJ / STL…"), systemImage: "square.and.arrow.down") { model.openVolumePanel() }
+                    Button(L("Abrir figura de prueba"), systemImage: "cube") { volume.open(.primitive(primitive: .torus)) }
+                }
             }
         }
     }

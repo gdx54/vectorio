@@ -114,36 +114,17 @@ struct DesignToolStrip: View {
 struct DesignEmptyState: View {
     let model: AppModel
 
-    private var paperScheme: ColorScheme {
-        model.tint == .gray || model.tint == .black ? .dark : .light
-    }
-
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "pencil.and.outline")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            VStack(spacing: 5) {
-                Text(L("Lienzo vacío"))
-                    .font(.title3.weight(.semibold))
-                Text(L("Arrastra sobre el papel para dibujar o crear una caja de texto."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            HStack(spacing: 8) {
-                Button(L("Dibujar"), systemImage: "pencil.tip") { model.edit(.tool(tool: .draw)) }
-                Button(L("Escribir"), systemImage: "textformat") { model.edit(.tool(tool: .text)) }
-                Button(L("Importar…"), systemImage: "square.and.arrow.down") { model.openPanel(svgOnly: true) }
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
+        EmptyCanvasState(
+            symbol: "pencil.and.outline",
+            title: L("Lienzo vacío"),
+            subtitle: L("Arrastra sobre el papel para dibujar o crear una caja de texto."),
+            tint: model.tint
+        ) {
+            Button(L("Dibujar"), systemImage: "pencil.tip") { model.edit(.tool(tool: .draw)) }
+            Button(L("Escribir"), systemImage: "textformat") { model.edit(.tool(tool: .text)) }
+            Button(L("Importar…"), systemImage: "square.and.arrow.down") { model.openPanel(svgOnly: true) }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 20)
-        .frame(maxWidth: 380)
-        .environment(\.colorScheme, paperScheme)
     }
 }
 

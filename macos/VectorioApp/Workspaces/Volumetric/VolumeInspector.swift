@@ -15,10 +15,19 @@ struct VolumeInspector: View {
                         ForEach(volume.passTypes, id: \.id) { type in
                             Button(L(type.label)) { volume.edit(.add(kind: type.id)) }
                         }
+                        if !volume.readingStyles.isEmpty {
+                            Divider()
+                            Menu(L("Añadir mapa de lectura")) {
+                                ForEach(volume.readingStyles, id: \.id) { style in
+                                    Button(L(style.label)) { volume.edit(.addReadingStyle(style: style.id)) }
+                                }
+                            }
+                        }
                     }
                 }
-                if let pass = volume.selected {
-                    details(pass)
+                if let pass = volume.selected,
+                   let index = controls.passes.firstIndex(where: { $0.id == pass.id }) {
+                    passSections(pass, index: index, controls: controls)
                 }
             }
             .formStyle(.grouped)
@@ -77,13 +86,32 @@ struct VolumeInspector: View {
             return true
         }
         .contextMenu {
-            Button(L("Subir pasada")) { volume.edit(.move(id: pass.id, index: UInt32(max(index - 1, 0)))) }.disabled(index == 0)
-            Button(L("Bajar pasada")) { volume.edit(.move(id: pass.id, index: UInt32(index + 1))) }
-                .disabled(index + 1 >= controls.passes.count)
-            Button(L("Duplicar pasada")) { volume.edit(.duplicate(id: pass.id)) }
-            Divider()
-            Button(L("Eliminar pasada"), role: .destructive) { volume.edit(.remove(id: pass.id)) }
+            passActions(pass, index: index, total: controls.passes.count)
         }
+    }
+
+    @ViewBuilder private func passActions(_ pass: VolumePass, index: Int, total: Int) -> some View {
+        if pass.canToggleReading {
+            Toggle(L("Mapa de lectura"), isOn: Binding(
+                get: { pass.hasReadingMap },
+                set: { enabled in volume.edit(.toggleReadingMap(id: pass.id, enabled: enabled)) }
+            ))
+        }
+        if pass.canGradient {
+            Menu(L("Aplicar gradiente de tintas")) {
+                Button(L("Altura")) { volume.edit(.applyGradient(id: pass.id, measure: "Height")) }
+                Button(L("Profundidad")) { volume.edit(.applyGradient(id: pass.id, measure: "Depth")) }
+                Button(L("Luz")) { volume.edit(.applyGradient(id: pass.id, measure: "Light")) }
+            }
+        }
+        if pass.canToggleReading || pass.canGradient { Divider() }
+        Button(L("Subir pasada")) { volume.edit(.move(id: pass.id, index: UInt32(max(index - 1, 0)))) }
+            .disabled(index == 0)
+        Button(L("Bajar pasada")) { volume.edit(.move(id: pass.id, index: UInt32(index + 1))) }
+            .disabled(index + 1 >= total)
+        Button(L("Duplicar pasada")) { volume.edit(.duplicate(id: pass.id)) }
+        Divider()
+        Button(L("Eliminar pasada"), role: .destructive) { volume.edit(.remove(id: pass.id)) }
     }
 
     private func palette(_ pass: VolumePass, inks: [InkInfo]) -> some View {
@@ -98,32 +126,202 @@ struct VolumeInspector: View {
             .frame(width: 12, height: 12)
     }
 
-    private func details(_ pass: VolumePass) -> some View {
-        Section(L("Propiedades de la pasada")) {
+    @ViewBuilder private func passSections(_ pass: VolumePass, index: Int, controls: VolumeControls) -> some View {
+        let whatControls = pass.controls.filter { $0.section == "what" }
+        let lookControls = pass.controls.filter { $0.section == "look" }
+        let finishControls = pass.controls.filter { $0.section == "finish" }
+        let advancedControls = pass.controls.filter { $0.section == "advanced" }
+
+        Section {
             VolumePassName(pass: pass) { name in volume.edit(.rename(id: pass.id, name: name)) }.id(pass.id)
-            LabeledContent(L("Tipo"), value: L(pass.kind))
+            LabeledContent(L("Tipo")) {
+                HStack(spacing: 8) {
+                    Text(L(pass.kind)).foregroundStyle(.secondary)
+                    Menu {
+                        passActions(pass, index: index, total: controls.passes.count)
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .accessibilityLabel(L("Acciones de la pasada"))
+                }
+            }
+        } header: {
+            Text(L("Propiedades de la pasada"))
+        }
+
+        if !whatControls.isEmpty || pass.suitabilityWarning != nil {
+            Section(L("Qué dibuja")) {
+                ForEach(whatControls, id: \.id) { control in
+                    controlRow(control, passID: pass.id)
+                }
+                if let warning = pass.suitabilityWarning {
+                    Label(L(warning), systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+
+        Section(L("Cómo se ve")) {
+            if !pass.hasReadingMap, let family = pass.families.first {
+                inkPicker(label: L("Tinta"), selection: family.ink, inks: controls.inks) { ink in
+                    volume.edit(.ink(id: pass.id, family: 0, ink: ink))
+                }
+            }
+            if pass.isVoxels {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L("Paleta de caras")).font(.caption).foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        Button(L("Tricromía")) { volume.edit(.applyInkSet(id: pass.id, set: "voxel:cmy")) }
+                        Button(L("Coral y fucsia")) { volume.edit(.applyInkSet(id: pass.id, set: "voxel:coral")) }
+                        Button(L("Solar")) { volume.edit(.applyInkSet(id: pass.id, set: "voxel:solar")) }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+                ForEach(pass.families, id: \.index) { family in
+                    inkPicker(label: family.name.isEmpty ? L("Tinta") : L(family.name),
+                              selection: family.ink, inks: controls.inks) { ink in
+                        volume.edit(.ink(id: pass.id, family: family.index, ink: ink))
+                    }
+                }
+            } else if pass.hasReadingMap {
+                if let setName = pass.inkSetName, !volume.inkSets.isEmpty {
+                    LabeledContent(L("Juego de tintas")) {
+                        Menu(L(setName)) {
+                            ForEach(volume.inkSets, id: \.id) { set in
+                                Button(L(set.label)) { volume.edit(.applyInkSet(id: pass.id, set: set.id)) }
+                            }
+                        }
+                    }
+                }
+                if pass.readingFamilyMax > 0 {
+                    let minF = max(1, Int(pass.readingFamilyMin))
+                    let maxF = max(minF, Int(pass.readingFamilyMax))
+                    Stepper(value: Binding(
+                        get: { max(minF, pass.families.count) },
+                        set: { count in volume.edit(.setFamilyCount(id: pass.id, count: UInt32(count))) }
+                    ), in: minF...maxF) {
+                        LabeledContent(L("Familias de tinta"),
+                                       value: pass.families.count.formatted(.number.locale(AppLocalization.locale)))
+                    }
+                }
+                ForEach(pass.families, id: \.index) { family in
+                    let label = L("Familia") + " " + (Int(family.index) + 1).formatted(.number.locale(AppLocalization.locale))
+                    inkPicker(label: label, selection: family.ink, inks: controls.inks) { ink in
+                        volume.edit(.ink(id: pass.id, family: family.index, ink: ink))
+                    }
+                }
+            }
+            ForEach(lookControls, id: \.id) { control in
+                controlRow(control, passID: pass.id)
+            }
             if pass.canChangeVisibility {
-                Picker(L("Líneas"), selection: Binding(get: { pass.visibility },
-                                                      set: { volume.edit(.visibility(id: pass.id, mode: $0)) })) {
-                    Text(L("Visibles")).tag("visible")
-                    Text(L("Todas")).tag("all")
-                    Text(L("Ocultas")).tag("hidden")
+                Picker(L("Visibilidad"), selection: Binding(
+                    get: { pass.visibility },
+                    set: { mode in volume.edit(.visibility(id: pass.id, mode: mode)) }
+                )) {
+                    Text(L("Líneas visibles")).tag("visible")
+                    Text(L("Todas las líneas")).tag("all")
+                    if pass.canUseHidden {
+                        Text(L("Ocultas discontinuas")).tag("hidden")
+                    }
                 }
             }
-            if let family = pass.curveFamily {
-                Picker(L("Familia de curvas"), selection: Binding(get: { family },
-                    set: { volume.edit(.curveFamily(id: pass.id, family: $0)) })) {
-                    Text(L("Principales")).tag(VolumeCurveFamily.primary)
-                    Text(L("Secundarias")).tag(VolumeCurveFamily.secondary)
-                    Text(L("Todas")).tag(VolumeCurveFamily.all)
+        }
+
+        if !finishControls.isEmpty {
+            Section {
+                VolumeCollapsibleSection(title: L("Acabado artístico"), initiallyOpen: pass.finishActive) {
+                    ForEach(finishControls, id: \.id) { control in
+                        controlRow(control, passID: pass.id)
+                    }
+                    if let echoInk = pass.echoInk {
+                        inkPicker(label: L("Tinta del eco"), selection: echoInk, inks: controls.inks) { ink in
+                            volume.edit(.setEchoInk(id: pass.id, ink: ink))
+                        }
+                    }
+                }
+                .id("finish-\(pass.id)")
+            }
+        }
+
+        if !advancedControls.isEmpty {
+            Section {
+                VolumeCollapsibleSection(title: L("Avanzado"), initiallyOpen: false) {
+                    ForEach(advancedControls, id: \.id) { control in
+                        controlRow(control, passID: pass.id)
+                    }
+                }
+                .id("advanced-\(pass.id)")
+            }
+        }
+    }
+
+    private func inkPicker(label: String, selection: UInt32, inks: [InkInfo],
+                           onSelect: @escaping (UInt32) -> Void) -> some View {
+        Picker(label, selection: Binding(get: { selection }, set: { next in onSelect(next) })) {
+            ForEach(Array(inks.enumerated()), id: \.offset) { index, ink in
+                Label {
+                    Text(ink.customName ? ink.name : L(ink.name))
+                } icon: {
+                    swatch(ink.rgba)
+                }
+                .tag(UInt32(index))
+            }
+        }
+    }
+
+    @ViewBuilder private func controlRow(_ control: VolumeControl, passID: UInt64) -> some View {
+        Group {
+            switch control.kind {
+            case .number(let value, let minVal, let maxVal, let step, let unit, let logarithmic):
+                WorkshopSlider(
+                    title: L(control.label),
+                    value: value,
+                    range: minVal...maxVal,
+                    step: step,
+                    suffix: unit,
+                    logarithmic: logarithmic
+                ) { next in
+                    volume.edit(.setNumber(id: passID, field: control.id, value: next))
+                }
+            case .toggle(let value):
+                Toggle(L(control.label), isOn: Binding(
+                    get: { value },
+                    set: { next in volume.edit(.setToggle(id: passID, field: control.id, value: next)) }
+                ))
+            case .choice(let value, let options):
+                Picker(L(control.label), selection: Binding(
+                    get: { value },
+                    set: { next in volume.edit(.setChoice(id: passID, field: control.id, value: next)) }
+                )) {
+                    ForEach(options, id: \.id) { option in
+                        Text(L(option.label)).tag(option.id)
+                    }
                 }
             }
-            ForEach(pass.fields, id: \.id) { field in
-                WorkshopSlider(title: L(field.label), value: field.value, range: field.min...field.max,
-                               step: field.step, suffix: field.unit) { value in
-                    volume.edit(.number(id: pass.id, field: field.id, value: value))
-                }
-            }
+        }
+        .help(control.help.map(L) ?? L(control.label))
+    }
+}
+
+private struct VolumeCollapsibleSection<Content: View>: View {
+    let title: String
+    @State private var isExpanded: Bool
+    @ViewBuilder let content: () -> Content
+
+    init(title: String, initiallyOpen: Bool, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self._isExpanded = State(initialValue: initiallyOpen)
+        self.content = content
+    }
+
+    var body: some View {
+        DisclosureGroup(title, isExpanded: $isExpanded) {
+            content()
         }
     }
 }

@@ -77,10 +77,8 @@ struct VectorioSettingsView: View {
     private func newDocument(_ prefs: NativePreferences) -> some View {
         Form {
             Section(L("Papel inicial")) {
-                Menu(L(prefs.paper.name)) {
-                    ForEach(paperPresets, id: \.name) { paper in
-                        Button(L(paper.name)) { model.editPreferences(.paper(paper: paper)) }
-                    }
+                PaperPresetPicker(currentName: prefs.paper.name, presets: PaperPresetPicker.standardPresets) { paper in
+                    model.editPreferences(.paper(paper: paper))
                 }
                 DesignNumberRow(label: "Ancho (mm)", value: prefs.paper.width) { value in
                     editPaper(\.width, value, prefs)
@@ -96,12 +94,6 @@ struct VectorioSettingsView: View {
             }
         }
         .formStyle(.grouped)
-    }
-
-    private var paperPresets: [VolumePaper] {
-        [("A3 apaisado", 420.0, 297.0), ("A3 vertical", 297.0, 420.0), ("A4 apaisado", 297.0, 210.0),
-         ("A4 vertical", 210.0, 297.0), ("A5 apaisado", 210.0, 148.0), ("Postal", 148.0, 105.0)]
-            .map { VolumePaper(name: $0.0, width: $0.1, height: $0.2, margin: 15) }
     }
 
     private func editPaper(_ path: WritableKeyPath<VolumePaper, Double>, _ value: Double, _ prefs: NativePreferences) {

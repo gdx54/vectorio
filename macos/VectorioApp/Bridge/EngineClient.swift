@@ -24,7 +24,7 @@ enum EngineAction: Sendable {
     case export(ExportKind, String, UInt64?)
     case design(DesignEdit)
     case addScene(UInt64), addPhoto(UInt64)
-    case addVolume(UInt64), exportVolume(UInt64, String)
+    case addVolume(UInt64), exportVolume(UInt64, String), exportVolumePerPen(UInt64, String)
     case outputOptions(OutputOptions), exportOutput(OutputExport, String)
 }
 
@@ -71,6 +71,8 @@ actor EngineClient {
         case .exportVolume(let request, let path):
             try engine.exportVolumeSvg(request: request, path: path)
             exportedPath = path
+        case .exportVolumePerPen(let request, let dir):
+            exportedPath = try engine.exportVolumePerPen(request: request, dir: dir)
         case .addScene(let request): try engine.placeScene(request: request)
         case .addPhoto(let request): try engine.placePhoto(request: request)
         case .design(let edit):
@@ -130,9 +132,9 @@ actor EngineClient {
         try engine.sceneVolumeSource(id: id, input: settings)
     }
 
-    func photoOptions() -> PhotoOptions { engine.photoOptions() }
+    func photoStyles() -> [PhotoStyleChoice] { engine.photoStyles() }
 
-    func photoSource(_ input: PhotoInput) async throws -> PhotoSourceInfo {
+    func photoSource(_ input: PhotoInput) async throws -> PhotoSnapshot {
         try Task.checkCancellation()
         let request: UInt64
         switch input {
@@ -151,9 +153,20 @@ actor EngineClient {
         }
     }
 
-    func photoDraft(_ settings: [PhotoSettings], size: Double, selectedPass: Int) async throws -> PhotoFrame {
+    func editPhoto(_ edit: PhotoEdit) throws -> PhotoSnapshot { try engine.editPhoto(edit: edit) }
+
+    func photoThumbnail(_ styleId: String) async throws -> CanvasBuffer? {
+        for _ in 0..<240 {
+            try Task.checkCancellation()
+            if let data = try engine.photoThumbnail(styleId: styleId) { return CanvasBuffer(data: data) }
+            try await Task.sleep(for: .milliseconds(90))
+        }
+        return nil
+    }
+
+    func photoDraft() async throws -> PhotoFrame {
         try Task.checkCancellation()
-        let request = try engine.requestPhoto(settings: settings, sizePercent: size, selectedPass: UInt32(selectedPass))
+        let request = try engine.requestPhoto()
         do {
             while true {
                 try Task.checkCancellation()
@@ -171,8 +184,8 @@ actor EngineClient {
         }
     }
 
-    func volumeMenus() -> ([VolumePaper], [WorkshopOption]) {
-        (engine.volumePaperPresets(), engine.volumePassTypes())
+    func volumeMenus() -> ([VolumePaper], [WorkshopOption], [WorkshopOption], [WorkshopOption]) {
+        (engine.volumePaperPresets(), engine.volumePassTypes(), engine.volumeReadingStyles(), engine.volumeInkSets())
     }
 
     func openVolume(_ input: VolumeInput) async throws -> (VolumeSourceFrame, VolumeMeshBuffer) {
@@ -207,7 +220,8 @@ actor EngineClient {
                     guard let canvas = CanvasBuffer(data: frame.canvas) else {
                         throw EngineError.Operation(detail: L("El búfer del borrador no es válido."))
                     }
-                    return VolumeRender(request: request, preview: frame, canvas: canvas)
+                    let refreshedMesh = frame.mesh.flatMap(VolumeMeshBuffer.init)
+                    return VolumeRender(request: request, preview: frame, canvas: canvas, refreshedMesh: refreshedMesh)
                 }
                 try await Task.sleep(for: .milliseconds(30))
             }

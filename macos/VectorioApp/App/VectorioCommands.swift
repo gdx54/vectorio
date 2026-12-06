@@ -21,6 +21,7 @@ struct VectorioCommands: Commands {
 
     var body: some Commands {
         let _ = model.language
+        let hasSelection = !model.selectedLayers.isEmpty
         CommandGroup(replacing: .newItem) {
             Button(L("Nuevo")) { model.newDocument() }
                 .keyboardShortcut("n")
@@ -60,53 +61,67 @@ struct VectorioCommands: Commands {
                     .keyboardShortcut("e").disabled(!model.canExport)
                 Button(L("Un SVG por rotulador…")) { model.export(.perInk) }
                     .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(!model.canExport)
+                if model.volume.placement != nil {
+                    Divider()
+                    Button(L("Exportar SVG del modelo 3D…")) { model.exportVolume() }
+                        .disabled(!model.canAct)
+                    Button(L("Exportar un SVG por rotulador (modelo 3D)…")) { model.exportVolumePerPen() }
+                        .disabled(!model.canAct)
+                }
+                Divider()
                 OutputExportButtons(model: model)
             }
         }
         CommandGroup(replacing: .undoRedo) {
             Button(L("Deshacer")) { model.undo() }.keyboardShortcut("z")
-
             Button(L("Rehacer")) { model.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
-
         }
         CommandGroup(after: .pasteboard) {
-            edit("Duplicar", .duplicate, enabled: !model.selectedLayers.isEmpty).keyboardShortcut("d")
-            edit("Eliminar", .delete, enabled: !model.selectedLayers.isEmpty || (model.design?.strokeCount ?? 0) > 0)
+            edit("Duplicar", .duplicate, enabled: hasSelection).keyboardShortcut("d")
+            edit("Eliminar", .delete, enabled: hasSelection || (model.design?.strokeCount ?? 0) > 0)
             Divider()
-            edit("Separar trazos en objeto nuevo", .separate, enabled: model.design?.canSeparate == true).keyboardShortcut("g", modifiers: [.command, .shift])
+            edit("Separar trazos en objeto nuevo", .separate, enabled: model.design?.canSeparate == true)
+                .keyboardShortcut("g", modifiers: [.command, .shift])
         }
         CommandGroup(after: .textEditing) {
-            edit("Seleccionar siguiente", .cycle(backwards: false))
-            edit("Seleccionar anterior", .cycle(backwards: true))
-            edit("Deseleccionar", .clearSelection).keyboardShortcut("a", modifiers: [.command, .shift])
+            edit("Seleccionar siguiente", .cycle(backwards: false), enabled: model.document?.layers.isEmpty == false)
+            edit("Seleccionar anterior", .cycle(backwards: true), enabled: model.document?.layers.isEmpty == false)
+            edit("Deseleccionar", .clearSelection, enabled: hasSelection || (model.design?.strokeCount ?? 0) > 0)
+                .keyboardShortcut("a", modifiers: [.command, .shift])
         }
         CommandMenu(L("Objeto")) {
             Menu(L("Ordenar")) {
-                edit("Traer adelante", .order(forward: true, edge: false)).keyboardShortcut("]")
-                edit("Enviar atrás", .order(forward: false, edge: false)).keyboardShortcut("[")
-                edit("Traer al frente", .order(forward: true, edge: true)).keyboardShortcut("]", modifiers: [.command, .shift])
-                edit("Enviar al fondo", .order(forward: false, edge: true)).keyboardShortcut("[", modifiers: [.command, .shift])
+                edit("Traer adelante", .order(forward: true, edge: false), enabled: hasSelection).keyboardShortcut("]")
+                edit("Enviar atrás", .order(forward: false, edge: false), enabled: hasSelection).keyboardShortcut("[")
+                edit("Traer al frente", .order(forward: true, edge: true), enabled: hasSelection).keyboardShortcut("]", modifiers: [.command, .shift])
+                edit("Enviar al fondo", .order(forward: false, edge: true), enabled: hasSelection).keyboardShortcut("[", modifiers: [.command, .shift])
             }
+            .disabled(model.workspace != .design || !hasSelection)
             Divider()
-            edit("Bloquear / Desbloquear", .lock(id: nil)).keyboardShortcut("l")
+            edit("Bloquear / Desbloquear", .lock(id: nil), enabled: hasSelection).keyboardShortcut("l")
             edit("Otra variación de la letra", .alternateText, enabled: model.design?.properties?.text.isEmpty == false).keyboardShortcut("r")
             Divider()
-            edit("Aplicar tinta activa al contorno", .applyInk(ids: model.selectedLayers, ink: model.design?.activeInk, fill: false))
-            edit("Aplicar tinta activa al relleno", .applyInk(ids: model.selectedLayers, ink: model.design?.activeInk, fill: true))
+            edit("Aplicar tinta activa al contorno", .applyInk(ids: model.selectedLayers, ink: model.design?.activeInk, fill: false), enabled: hasSelection)
+            edit("Aplicar tinta activa al relleno", .applyInk(ids: model.selectedLayers, ink: model.design?.activeInk, fill: true), enabled: hasSelection)
         }
         CommandMenu(L("Herramientas")) {
-            edit("Seleccionar objetos", .tool(tool: .objects))
-            edit("Seleccionar trazos", .tool(tool: .strokes))
-            edit("Mano alzada", .tool(tool: .draw))
-            edit("Texto manuscrito", .tool(tool: .text))
-            edit("Formas", .tool(tool: .shape))
+            toolToggle("Seleccionar objetos", .objects)
+            toolToggle("Seleccionar trazos", .strokes)
+            toolToggle("Mano alzada", .draw)
+            toolToggle("Texto manuscrito", .text)
+            toolToggle("Formas", .shape)
             Divider()
-            Button(L("Paletas de tintas…")) { model.showsPalettes = true }.disabled(model.workspace != .design).keyboardShortcut("p", modifiers: [.command, .shift])
+            Button(L("Paletas de tintas…")) { model.showsPalettes = true }
+                .disabled(model.workspace != .design)
+                .keyboardShortcut("p", modifiers: [.command, .shift])
         }
         CommandGroup(before: .toolbar) {
             ForEach(Workspace.allCases) { space in
-                Button(space.name) { model.workspace = space }
-                    .keyboardShortcut(KeyEquivalent(Character(String(space.rawValue))))
+                Toggle(space.name, isOn: Binding(
+                    get: { model.workspace == space },
+                    set: { active in if active { model.workspace = space } }
+                ))
+                .keyboardShortcut(KeyEquivalent(Character(String(space.rawValue))))
             }
             Divider()
             Button(model.sidebarVisible ? L("Ocultar barra lateral") : L("Mostrar barra lateral")) {
@@ -126,12 +141,19 @@ struct VectorioCommands: Commands {
             Divider()
             Menu(L("Color del papel")) {
                 ForEach(PaperTint.allCases, id: \.self) { tint in
-                    Button(tint.name) { model.setTint(tint) }.disabled(!model.canAct)
+                    Toggle(tint.name, isOn: Binding(
+                        get: { model.tint == tint },
+                        set: { active in if active { model.setTint(tint) } }
+                    ))
+                    .disabled(!model.canAct)
                 }
             }
             Menu(L("Apariencia")) {
                 ForEach([NativeAppearance.system, .light, .dark], id: \.self) { appearance in
-                    Button(appearance.name) { model.setAppearance(appearance) }
+                    Toggle(appearance.name, isOn: Binding(
+                        get: { model.appearance == appearance },
+                        set: { active in if active { model.setAppearance(appearance) } }
+                    ))
                 }
             }
         }
@@ -146,4 +168,11 @@ struct VectorioCommands: Commands {
             .disabled(model.workspace != .design || !enabled)
     }
 
+    private func toolToggle(_ key: String, _ tool: DesignTool) -> some View {
+        Toggle(L(key), isOn: Binding(
+            get: { model.workspace == .design && model.design?.tool == tool },
+            set: { active in if active { model.edit(.tool(tool: tool)) } }
+        ))
+        .disabled(model.workspace != .design)
+    }
 }
