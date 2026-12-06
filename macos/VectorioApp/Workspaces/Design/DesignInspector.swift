@@ -41,18 +41,11 @@ struct DesignInspector: View {
 private struct DesignPaperForm: View {
     let model: AppModel
     let document: DocumentInfo
-    private let presets = [("A3 apaisado", 420.0, 297.0), ("A3 vertical", 297.0, 420.0),
-                           ("A4 apaisado", 297.0, 210.0), ("A4 vertical", 210.0, 297.0),
-                           ("A5 apaisado", 210.0, 148.0), ("Postal", 148.0, 105.0)]
 
     var body: some View {
         Section(L("Papel")) {
-            LabeledContent(L("Formato")) {
-                Menu(L(document.paperName)) {
-                    ForEach(presets, id: \.0) { name, width, height in
-                        Button(L(name)) { apply(name, width, height, 15) }
-                    }
-                }
+            PaperPresetPicker(currentName: document.paperName, presets: PaperPresetPicker.standardPresets) { preset in
+                apply(preset.name, preset.width, preset.height, preset.margin)
             }
             DesignNumberRow(label: "Ancho (mm)", value: document.paperWidthMm) {
                 apply(L("Personalizado"), $0, document.paperHeightMm, document.paperMarginMm)

@@ -48,10 +48,21 @@ struct MainWindowView: View {
                 .accessibilityLabel(L("Espacio de trabajo"))
             }
             ToolbarItem(placement: .primaryAction) { primaryAction }
+            if model.workspace == .scenes, model.workshops.sceneControls?.hasVolume == true {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button(L("Abrir en Modelo 3D"), systemImage: "cube") { model.openSceneInModel3D() }
+                            .disabled(model.workshops.sceneBusy)
+                    } label: { Label(L("Acciones de escena"), systemImage: "ellipsis") }
+                    .menuIndicator(.hidden)
+                }
+            }
             if model.workspace == .model3D {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button(L("Exportar SVG del modelo 3D…")) { model.exportVolume() }
+                            .disabled(!model.canAct || model.volume.placement == nil)
+                        Button(L("Exportar un SVG por rotulador (modelo 3D)…")) { model.exportVolumePerPen() }
                             .disabled(!model.canAct || model.volume.placement == nil)
                     } label: { Label(L("Acciones del modelo 3D"), systemImage: "ellipsis") }
                     .menuIndicator(.hidden)
@@ -93,7 +104,7 @@ struct MainWindowView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(!model.canAct || !model.workshops.sceneReady || model.workshops.sceneBusy)
         case .photo:
-            Button(model.workshops.photoSource?.replacing == true ? L("Actualizar en el lienzo") : L("Añadir al lienzo")) {
+            Button(model.workshops.photoSnapshot?.replacing == true ? L("Actualizar en el lienzo") : L("Añadir al lienzo")) {
                 model.addPhotoToCanvas()
             }
             .buttonStyle(.borderedProminent)
@@ -140,7 +151,7 @@ struct MainWindowView: View {
         }
         .overlay(alignment: .top) {
             VStack(spacing: 8) {
-                if model.workspace == .photo, model.workshops.photoSource != nil {
+                if model.workspace == .photo, model.workshops.photoSnapshot != nil {
                     PhotoModePicker(drafts: model.workshops)
                 }
                 if model.workspace == .output {
@@ -178,7 +189,7 @@ struct MainWindowView: View {
                     DesignEmptyState(model: model)
                 }
             } else if model.workspace == .photo {
-                if model.workshops.photoSource == nil && !model.workshops.photoLoading {
+                if model.workshops.photoSnapshot == nil && !model.workshops.photoLoading {
                     PhotoEmptyState(model: model)
                 }
             } else if model.workspace != .scenes {

@@ -45,6 +45,7 @@ struct VolumeRender: Sendable {
     let request: UInt64
     let preview: VolumeFrame
     let canvas: CanvasBuffer
+    let refreshedMesh: VolumeMeshBuffer?
 }
 
 @Observable @MainActor
@@ -65,6 +66,8 @@ final class VolumeModel {
     private(set) var message: String?
     private(set) var papers: [VolumePaper] = []
     private(set) var passTypes: [WorkshopOption] = []
+    private(set) var readingStyles: [WorkshopOption] = []
+    private(set) var inkSets: [WorkshopOption] = []
     private(set) var thumbnails: [CanvasBuffer?] = []
     var layout = VolumeLayout.split
     var locked = false
@@ -124,6 +127,8 @@ final class VolumeModel {
                 guard let self else { return }
                 papers = menu.0
                 passTypes = menu.1
+                readingStyles = menu.2
+                inkSets = menu.3
                 self.mesh = mesh
                 meshVersion += 1
                 controls = frame.controls
@@ -161,8 +166,8 @@ final class VolumeModel {
 
     func edit(_ command: VolumeEdit) {
         guard controls != nil, !loading else { return }
-        if case .number(let id, let field, _) = command,
-           case .number(let lastID, let lastField, _) = pending.last,
+        if case .setNumber(let id, let field, _) = command,
+           case .setNumber(let lastID, let lastField, _) = pending.last,
            id == lastID, field == lastField {
             pending[pending.count - 1] = command
         } else {
@@ -181,7 +186,7 @@ final class VolumeModel {
                     guard !loading else { break }
                     controls = updated
                     switch next {
-                    case .add, .duplicate:
+                    case .add, .addReadingStyle, .duplicate:
                         selectedPass = updated.passes.last?.id
                     case .saveStyle, .deleteStyle:
                         thumbnails = []
@@ -219,6 +224,10 @@ final class VolumeModel {
                 if debounce { try await Task.sleep(for: .milliseconds(110)) }
                 let result = try await client.renderVolume(settings)
                 try Task.checkCancellation()
+                if let refreshed = result.refreshedMesh {
+                    self?.mesh = refreshed
+                    self?.meshVersion += 1
+                }
                 self?.result = result
                 self?.rendering = false
                 self?.message = status ?? (!result.preview.canPlace ? L("El modelo no tiene trazos visibles.") : nil)

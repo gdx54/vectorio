@@ -258,7 +258,7 @@ final class AppModel {
 
     func addPhotoToCanvas() {
         guard let request = workshops.photoRequest else { return }
-        let updating = workshops.photoSource?.replacing == true
+        let updating = workshops.photoSnapshot?.replacing == true
         run(.addPhoto(request), failure: L("No se pudo colocar la foto."), onFailure: {
             self.workshops.refreshPhoto()
         }, then: {
@@ -324,6 +324,24 @@ final class AppModel {
             self.presenting = false
             if response == .OK, let url = panel.url, let request = self.volume.placement {
                 self.run(.exportVolume(request, url.path), failure: L("No se pudo exportar el SVG del modelo 3D."))
+            } else {
+                self.drain()
+            }
+        }
+    }
+
+    func exportVolumePerPen() {
+        guard canAct, let window, volume.placement != nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = L("Exportar aquí")
+        presenting = true
+        panel.beginSheetModal(for: window) { response in
+            self.presenting = false
+            if response == .OK, let url = panel.url, let request = self.volume.placement {
+                self.run(.exportVolumePerPen(request, url.path), failure: L("No se pudo exportar el modelo 3D por rotulador."))
             } else {
                 self.drain()
             }

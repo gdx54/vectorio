@@ -4,7 +4,7 @@ members = ["crates/vectorio-core", "crates/vectorio-engine", "crates/vectorio-ff
 exclude = ["crates/vectorio-app"]
 
 [workspace.package]
-version = "0.1.32"
+version = "0.1.33"
 edition = "2021"
 license = "MIT"
 

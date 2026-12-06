@@ -30,6 +30,8 @@ final class WorkshopModel {
     private let client: EngineClient
     private var sceneTask: Task<Void, Never>?
     private var photoTask: Task<Void, Never>?
+    private var photoEditTask: Task<Void, Never>?
+    private var pendingPhotoEdits: [PhotoEdit] = []
     private var sceneMemory: [String: SceneSettings] = [:]
     private(set) var sceneCatalog: [SceneChoice] = []
     private(set) var thumbnails: [String: CanvasBuffer] = [:]
@@ -41,21 +43,18 @@ final class WorkshopModel {
     private(set) var sceneMessage: String?
     private(set) var volumeSource: SceneVolumeSource?
 
-    private(set) var photoOptions: PhotoOptions?
-    private(set) var photoSource: PhotoSourceInfo?
-    private(set) var photoSettings: [PhotoSettings] = []
+    private(set) var photoStyles: [PhotoStyleChoice] = []
+    private(set) var photoSnapshot: PhotoSnapshot?
+    private(set) var photoThumbnails: [String: CanvasBuffer] = [:]
+    private(set) var photoThumbEpoch = 0
     private(set) var photoFrame: PhotoFrame?
     private(set) var photoBusy = false
     private(set) var photoLoading = false
     private(set) var photoMessage: String?
-    private(set) var photoSize = 90.0
-    var photoPass = 0 {
-        didSet { if photoPass != oldValue { refreshPhoto() } }
-    }
     var photoDisplay = PhotoDisplay.drawing
 
     var photoRequest: UInt64? {
-        guard !photoBusy, !photoLoading, let frame = photoFrame, frame.preview.drawing.canPlace else { return nil }
+        guard !photoBusy, !photoLoading, photoEditTask == nil, let frame = photoFrame, frame.preview.drawing.canPlace else { return nil }
         return frame.request
     }
 
@@ -76,7 +75,7 @@ final class WorkshopModel {
                 }
             }
         case .photo:
-            if photoSource != nil { refreshPhoto() }
+            if photoSnapshot != nil { refreshPhoto() }
         default: break
         }
     }
@@ -186,22 +185,24 @@ final class WorkshopModel {
 
     func loadPhoto(_ input: PhotoInput) {
         photoTask?.cancel()
+        photoEditTask?.cancel()
+        photoEditTask = nil
+        pendingPhotoEdits.removeAll()
         photoLoading = true
         photoBusy = false
         photoMessage = nil
         photoTask = Task { [weak self, client] in
             do {
-                let options = await client.photoOptions()
-                let source = try await client.photoSource(input)
+                let styles = await client.photoStyles()
+                let snapshot = try await client.photoSource(input)
                 try Task.checkCancellation()
                 guard let self else { return }
-                photoOptions = options
-                photoSource = source
+                photoStyles = styles
+                photoSnapshot = snapshot
+                photoThumbnails = [:]
+                photoThumbEpoch += 1
                 photoFrame = nil
-                photoSettings = source.settings
-                photoSize = source.sizePercent
-                photoPass = 0
-                photoDisplay = .original
+                photoDisplay = .drawing
                 photoLoading = false
                 refreshPhoto()
             } catch is CancellationError {
@@ -210,26 +211,73 @@ final class WorkshopModel {
                 guard !Task.isCancelled, let self else { return }
                 photoLoading = false
                 photoMessage = Self.detail(error)
-                if photoSource != nil { refreshPhoto(preserveMessage: true) }
+                if photoSnapshot != nil { refreshPhoto(preserveMessage: true) }
             }
         }
     }
 
-    func changePhoto(_ edit: (inout PhotoSettings) -> Void) {
-        guard photoSettings.indices.contains(photoPass), !photoLoading else { return }
-        edit(&photoSettings[photoPass])
-        refreshPhoto(debounce: true)
+    func loadPhotoThumbnail(_ styleId: String) async {
+        guard photoSnapshot != nil, photoThumbnails[styleId] == nil else { return }
+        let epoch = photoThumbEpoch
+        if let buffer = try? await client.photoThumbnail(styleId), !Task.isCancelled, epoch == photoThumbEpoch {
+            photoThumbnails[styleId] = buffer
+        }
     }
 
-    func resizePhoto(_ size: Double) {
-        photoSize = size
-        refreshPhoto(debounce: true)
+    func editPhoto(_ command: PhotoEdit, debounce: Bool = false) {
+        guard photoSnapshot != nil, !photoLoading else { return }
+        switch (command, pendingPhotoEdits.last) {
+        case (.setNumber(let id, _), .setNumber(let lastID, _)) where id == lastID:
+            pendingPhotoEdits[pendingPhotoEdits.count - 1] = command
+        case (.setSize, .setSize):
+            pendingPhotoEdits[pendingPhotoEdits.count - 1] = command
+        case (.setAdjust, .setAdjust):
+            pendingPhotoEdits[pendingPhotoEdits.count - 1] = command
+        default:
+            pendingPhotoEdits.append(command)
+        }
+        photoTask?.cancel()
+        photoBusy = true
+        guard photoEditTask == nil else { return }
+        photoEditTask = Task { [weak self, client] in
+            guard let self else { return }
+            var invalidatesThumbs = false
+            while !pendingPhotoEdits.isEmpty {
+                let next = pendingPhotoEdits.removeFirst()
+                switch next {
+                case .setAdjust, .applyColorPreset, .selectPass:
+                    invalidatesThumbs = true
+                default: break
+                }
+                do {
+                    let updated = try await client.editPhoto(next)
+                    try Task.checkCancellation()
+                    guard !photoLoading else { break }
+                    photoSnapshot = updated
+                    photoMessage = nil
+                } catch is CancellationError {
+                    return
+                } catch {
+                    photoMessage = Self.detail(error)
+                }
+            }
+            if invalidatesThumbs {
+                photoThumbnails = [:]
+                photoThumbEpoch += 1
+            }
+            photoEditTask = nil
+            if !photoLoading { refreshPhoto(debounce: debounce, preserveMessage: true) }
+        }
     }
 
     func clearPhoto() {
         photoTask?.cancel()
-        photoSource = nil
-        photoSettings = []
+        photoEditTask?.cancel()
+        photoEditTask = nil
+        pendingPhotoEdits.removeAll()
+        photoSnapshot = nil
+        photoThumbnails = [:]
+        photoThumbEpoch += 1
         photoFrame = nil
         photoBusy = false
         photoLoading = false
@@ -237,18 +285,16 @@ final class WorkshopModel {
     }
 
     func refreshPhoto(debounce: Bool = false, preserveMessage: Bool = false) {
-        guard photoSource != nil, !photoLoading else { return }
+        guard photoSnapshot != nil, !photoLoading else { return }
         photoTask?.cancel()
         photoBusy = true
         let message = preserveMessage ? photoMessage : nil
         photoMessage = message
-        let settings = photoSettings
-        let size = photoSize
-        let pass = photoPass
+        guard photoEditTask == nil else { return }
         photoTask = Task { [weak self, client] in
             do {
                 if debounce { try await Task.sleep(for: .milliseconds(135)) }
-                let frame = try await client.photoDraft(settings, size: size, selectedPass: pass)
+                let frame = try await client.photoDraft()
                 try Task.checkCancellation()
                 self?.photoFrame = frame
                 self?.photoMessage = message ?? frame.preview.drawing.message.map(L)
